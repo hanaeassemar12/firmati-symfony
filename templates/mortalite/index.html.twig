@@ -1,0 +1,25 @@
+{# templates/ramassage/index.html.twig #}
+
+{% for ramassage in ramassages %}
+    {# On utilise les noms de colonnes SQL récupérés via fetchAllAssociative #}
+    {% set nb_femelles = ramassage.nb_femelles %}
+    
+    {# Calcul du taux de ponte #}
+    {% if nb_femelles > 0 %}
+        {% set tauxPonte = (ramassage.quantite / nb_femelles) * 100 %}
+    {% else %}
+        {% set tauxPonte = 0 %}
+    {% endif %}
+
+    <tr>
+        <td>{{ ramassage.date_ramassage|date('d/m/Y') }}</td>
+        <td>{{ ramassage.nom_ferme }}</td>
+        <td>{{ ramassage.quantite }}</td>
+        <td>
+            <span class="badge {{ tauxPonte > 80 ? 'bg-success' : 'bg-warning' }}">
+                {{ tauxPonte|number_format(2) }} %
+            </span>
+        </td>
+        <td>{{ ramassage.type_oeuf_libelle }}</td>
+    </tr>
+{% endfor %}

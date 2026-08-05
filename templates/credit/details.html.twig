@@ -1,0 +1,155 @@
+{% extends 'base.html.twig' %}
+
+{% block title %} Détail Crédit - {{ credit.nom_credit }} {% endblock %}
+
+{% block stylesheets %}
+<style>
+    .form-inline-custom {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+    }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .font-weight-bold { font-weight: bold; }
+    .text-navy { color: #1ab394; }
+    .progress {
+        height: 12px;
+        margin-bottom: 5px;
+        background-color: #f5f5f5;
+        border-radius: 4px;
+    }
+    .progress-bar-navy { background-color: #1ab394; }
+    .paid-row {
+        background-color: #f9f9f9 !important;
+        color: #999;
+    }
+    .table-header-blue { background-color: #cfe2f3; }
+    /* Empêche le bouton de bouger au survol */
+    .btn-outline.btn-primary:hover { background-color: #1ab394; color: white; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    {# Affichage des messages flash (Succès/Erreur) #}
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissable">
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5><i class="fa fa-info-circle text-navy"></i> Détail du crédit : {{ credit.nom_credit }}</h5>
+                </div>
+                <div class="ibox-content">
+                    {% if echeances|length > 0 %}
+                        {% set payeCount = 0 %}
+                        {% for e in echeances %}
+                            {% if e.paid %}{% set payeCount = payeCount + 1 %}{% endif %}
+                        {% endfor %}
+                        {% set percent = (payeCount / echeances|length * 100)|round %}
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="small font-weight-bold">Progression du remboursement</label>
+                                <div class="progress">
+                                    <div class="progress-bar progress-bar-navy" role="progressbar" style="width: {{ percent }}%;"></div>
+                                </div>
+                                <small class="font-weight-bold">
+                                    <span class="text-navy">{{ payeCount }}</span> / {{ echeances|length }} mensualités réglées ({{ percent }}%)
+                                </small>
+                            </div>  
+                            <div class="col-md-8 text-right">
+                                <h3 class="no-margins font-weight-bold text-navy">
+                                    {{ credit.montant_total|number_format(2, ',', ' ') }} DH
+                                </h3>
+                                <small>Montant total du financement</small>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fa fa-exclamation-triangle"></i> Aucun échéancier généré pour ce crédit.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5><i class="fa fa-calendar"></i> Échéancier de paiement</h5>
+                </div>
+                <div class="ibox-content" style="overflow-x: auto;">
+                    <table class="table table-bordered white-bg">
+                        <thead class="table-header-blue">
+                            <tr class="text-center">
+                                <th style="width: 50px;">#</th>
+                                <th>Date Échéance</th>
+                                <th>Loyer HT</th>
+                                <th>TVA</th>
+                                <th>TTC à régler</th>
+                                <th style="width: 200px;">Statut / Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ech in echeances %}
+                                <tr class="{{ ech.paid ? 'paid-row' : '' }}">
+                                    <td class="text-center font-weight-bold">{{ loop.index }}</td>
+                                    <td class="text-center">{{ ech.date_echeance|date('d/m/Y') }}</td>
+                                    <td class="text-right">{{ ech.loyer|number_format(2, ',', ' ') }}</td>
+                                    <td class="text-right text-info">{{ ech.tva|number_format(2, ',', ' ') }}</td>
+                                    
+                                    <td class="text-right font-weight-bold {{ ech.paid ? '' : 'text-navy' }}">
+                                        {% if not ech.paid %}
+                                            <form action="{{ path('credit_update_echeance', {'tab_id': ech.tab_id}) }}" method="post" class="form-inline-custom">
+                                                <input type="number" name="total" step="0.01" class="form-control input-sm text-right" 
+                                                       value="{{ ech.total }}" style="width: 100px; height: 26px; padding: 2px 5px; display: inline-block;">
+                                                
+                                                <button type="submit" class="btn btn-xs btn-outline btn-primary" title="Recalculer le reste">
+                                                    <i class="fa fa-refresh"></i>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            {{ ech.total|number_format(2, ',', ' ') }} DH
+                                        {% endif %}
+                                    </td>
+                                    
+                                    <td class="text-center">
+                                        {% if ech.paid %}
+                                            <span class="label label-primary" style="padding: 5px 10px;">
+                                                <i class="fa fa-check"></i> Payé le {{ ech.date_payment|date('d/m/Y') }}
+                                            </span>
+                                        {% else %}
+                                            <a href="{{ path('credit_payer_action', {'tab_id': ech.tab_id}) }}"
+                                               class="btn btn-danger btn-xs font-weight-bold"
+                                               onclick="return confirm('Confirmer le prélèvement de {{ ech.total|number_format(2) }} DH ?')">
+                                                <i class="fa fa-bolt"></i> Marquer comme Payé
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="ibox-footer">
+                    <a href="{{ path('credit_config_list') }}" class="btn btn-white btn-sm">
+                        <i class="fa fa-arrow-left"></i> Retour à la liste
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

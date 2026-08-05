@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %} Échéancier Crédit - {{ nom }} {% endblock %}
+
+{% block body %}
+<div class="wrapper wrapper-content animated fadeInRight">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title" style="background-color: #2f4050; color: white;">
+                    <h5><i class="fa fa-calendar"></i> Tableau d'amortissement : {{ nom }}</h5>
+                    <div class="ibox-tools">
+                        <span class="label label-primary">Total : {{ total|number_format(2, ',', ' ') }} DH</span>
+                    </div>
+                </div>
+                <div class="ibox-content" style="border: 2px solid #2f4050; border-radius: 0 0 10px 10px;">
+                    
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover dataTables-example">
+                            <thead>
+                                <tr style="background-color: #f3f3f4;">
+                                    <th class="text-center">N°</th>
+                                    <th class="text-center">Date Prévue</th>
+                                    <th class="text-right">Mensualité (DH)</th>
+                                    <th class="text-right">Capital Restant</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ech in echeances %}
+                                    <tr>
+                                        <td class="text-center">{{ ech.numero }}</td>
+                                        <td class="text-center">{{ ech.date|date('d/m/Y') }}</td>
+                                        <td class="text-right text-danger font-bold">
+                                            {{ ech.montant|number_format(2, ',', ' ') }}
+                                        </td>
+                                        <td class="text-right text-navy">
+                                            {{ ech.solde_restant|number_format(2, ',', ' ') }}
+                                        </td>
+                                        <td class="text-center">
+                                            {# Lien vers une méthode de paiement automatique #}
+                                            <a href="{{ path('credit_payer_auto', {'montant': ech.montant, 'note': 'Reglement ' ~ nom ~ ' Ech ' ~ ech.numero}) }}" 
+                                               class="btn btn-xs btn-primary"
+                                               onclick="return confirm('Enregistrer ce paiement dans votre compte bancaire ?')">
+                                                <i class="fa fa-check"></i> Régler
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="m-t-md">
+                        <a href="{{ path('divers_operation_list') }}" class="btn btn-white btn-block">
+                            <i class="fa fa-arrow-left"></i> Retour aux opérations
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

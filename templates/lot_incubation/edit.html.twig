@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier Lot #{{ lot_incubation.id }}{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+        <h1>Modifier le Lot #{{ lot_incubation.id }}</h1>
+        <div class="card p-4 shadow-sm">
+            <form method="post">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Ferme</label>
+                        <select name="ferme_id" class="form-control" required>
+                            {% for ferme in fermes %}
+                                <option value="{{ ferme.id }}" {{ lot_incubation.fermee_id == ferme.id ? 'selected' : '' }}>
+                                    {{ ferme.nom }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Code Lot</label>
+                        <input type="text" name="code_lot" class="form-control" value="{{ lot_incubation.code_lot }}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Quantité Mise</label>
+                        <input type="number" name="quantite_mise" class="form-control" value="{{ lot_incubation.quantite_mise }}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Date de Placement</label>
+                        <input type="date" name="date_placement" class="form-control" value="{{ lot_incubation.date_placement }}" required>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button class="btn btn-primary">Enregistrer les modifications</button>
+                    <a href="{{ path('app_lot_incubation_index') }}" class="btn btn-secondary">Retour</a>
+                </div>
+            </form>
+            
+            <hr>
+            <div class="mt-2">
+                {{ include('lot_incubation/_delete_form.html.twig') }}
+            </div>
+        </div>
+    </div>
+{% endblock %}

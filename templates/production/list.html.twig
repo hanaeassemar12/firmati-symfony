@@ -1,0 +1,509 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Production des Œufs{% endblock %}
+
+{% block stylesheets %}
+<style>
+.btn-xs{
+    padding:4px 8px;
+    margin:2px;
+    border-radius:4px;
+}
+td .btn{
+    min-width:32px;
+}
+body{
+    background:#f3f3f4;
+}
+.ibox{
+    border:none;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+    margin-bottom:25px;
+}
+.ibox-title{
+    background:#fff;
+    border-bottom:1px solid #e7eaec;
+    padding:18px 20px;
+}
+.ibox-title h5{
+    font-size:18px;
+    font-weight:600;
+    margin:0;
+}
+.ibox-content{
+    padding:25px;
+}
+label{
+    font-weight:600;
+    color:#444;
+    margin-bottom:6px;
+}
+.form-control{
+    border-radius:5px;
+    height:40px;
+}
+.form-control:focus{
+    border-color:#1ab394;
+    box-shadow:0 0 5px rgba(26,179,148,.25);
+}
+.btn{
+    border-radius:5px;
+    font-weight:600;
+}
+.btn-success{
+    padding:10px 25px;
+}
+.btn-warning{
+    color:#fff;
+}
+.section-title{
+    font-size:16px;
+    font-weight:600;
+    color:#555;
+    margin-bottom:20px;
+}
+.border-left-danger{
+    border-left:4px solid #dc3545 !important;
+}
+.border-left-success{
+    border-left:4px solid #28a745 !important;
+}
+.text-muted{
+    font-size:12px;
+}
+hr{
+    margin:25px 0;
+}
+.table thead th{
+    background:#1ab394;
+    color: #fff;
+    text-align:center;
+    vertical-align:middle;
+    white-space:nowrap;
+}
+.table tbody td{
+    vertical-align:middle;
+}
+.table tbody tr:hover{
+    background:#f7f7f7;
+}
+.table tfoot td{
+    background:#f3f3f4;
+    font-weight:bold;
+}
+.label{
+    font-size:12px;
+    padding:5px 8px;
+}
+.alert-info{
+    border-left:4px solid #1ab394;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox-tools" style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                <a href="{{ path('vente_oeuf_index') }}" class="btn btn-success btn-sm" style="color: white; margin-bottom: 0;">
+                    <i class="fas fa-shopping-cart"></i> Gérer les Ventes d'Œufs
+                </a>
+                <a href="{{ path('app_production_sorties') }}" class="btn btn-primary btn-sm" style="color: white; margin-bottom: 0;">
+                    <i class="fas fa-sign-out-alt"></i> Gérer les Sorties (Vente/Conso)
+                </a>
+                <a class="collapse-link">
+                    <i class="fa fa-chevron-up"></i>
+                </a>
+            </div>
+            <div class="ibox">
+                <div class="ibox-title">
+                    <h5>
+                        <i class="fa fa-plus-circle text-success"></i>
+                        Nouvelle Production d'Œufs
+                    </h5>
+                </div>
+                <div class="ibox-content">
+                    <form action="{{ path('app_production_save') }}" method="POST">
+                        <div class="row">
+                            <div class="col-md-3 mb-4">
+                                <label>Ferme</label>
+                                <select name="ferme_id" id="ferme_select" class="form-control" required>
+                                    <option value="">Sélectionner...</option>
+                                    {% for ferme in fermes %}
+                                        <option value="{{ ferme.id }}">
+                                            {{ ferme.nom }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <label>Bande Active</label>
+                                <select name="affaire_id" id="bande_select" class="form-control" required disabled>
+                                    <option value="">Choisir la bande</option>
+                                </select>
+                                <small id="bande_help" class="text-muted">
+                                    Sélectionnez une ferme.
+                                </small>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <label>Bâtiment</label>
+                                <input type="text" name="batiment_text" class="form-control" required>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <label>Date de Production</label>
+                                <input type="date" name="date" class="form-control" value="{{ 'now'|date('Y-m-d') }}" required>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <label>Effectif Initial Femelles</label>
+                                <input type="number" name="nb_femelles_initial" id="nb_femelles_initial" class="form-control">
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <label>Effectif Initial Mâles</label>
+                                <input type="number" name="nb_males_initial" class="form-control">
+                            </div>
+                        </div>
+                        <hr>
+                        <h4 class="section-title">
+                            <i class="fa fa-heartbeat text-danger"></i>
+                            Mortalité
+                        </h4>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label>Femelles</label>
+                                <input type="number" name="morts_femelles" id="morts_femelles" class="form-control border-left-danger" value="0" min="0">
+                            </div>
+                            <div class="col-md-3">
+                                <label>Mâles</label>
+                                <input type="number" name="morts_males" class="form-control border-left-danger" value="0" min="0">
+                            </div>
+                        </div>
+                        <hr>
+                        <h4 class="section-title">
+                            <i class="fa fa-egg text-success"></i>
+                            Production des Œufs
+                        </h4>
+                        <div class="row">
+                            <div class="col-md-2">
+                                <label>OAC</label>
+                                <input type="number" name="quantites[5]" id="input_oac" class="form-control border-left-success">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="text-primary">% OAC</label>
+                                <input type="number" step="0.01" name="pourcentage_oac" id="pourcentage_oac" class="form-control" placeholder="%">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Œufs Sales</label>
+                                <input type="number" name="quantites[1]" class="form-control" placeholder="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Œufs Cassés</label>
+                                <input type="number" name="quantites[2]" class="form-control" placeholder="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Double Jaune</label>
+                                <input type="number" name="quantites[3]" class="form-control" placeholder="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Œufs Blancs</label>
+                                <input type="number" name="quantites[4]" class="form-control" placeholder="0">
+                            </div>
+                        </div>
+                        <hr>
+                        <h4 class="section-title">
+                            <i class="fa fa-random text-warning"></i>
+                            Destination des Œufs non incubables (Vendus, Consommés, Déchets)
+                        </h4>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label>Vendus</label>
+                                <input type="number" name="destination[vendu]" class="form-control" placeholder="Quantité vendue" min="0" value="0">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label>Consommés</label>
+                                <input type="number" name="destination[consomme]" class="form-control" placeholder="Quantité consommée" min="0" value="0">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label>Déchets / Poubelle</label>
+                                <input type="number" name="destination[dechet]" class="form-control" placeholder="Quantité jetée" min="0" value="0">
+                            </div>
+                        </div>
+                        <div class="text-right" style="margin-top:30px;">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fa fa-save"></i>
+                                Enregistrer la Production
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox">
+                <div class="ibox-title">
+                    <h5>
+                        <i class="fa fa-history text-primary"></i>
+                        Historique des Productions
+                    </h5>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h4 class="section-title">
+                                <i class="fa fa-filter text-primary"></i>
+                                Filtres de Recherche
+                            </h4>
+                        </div>
+                    </div>
+                    <form method="GET">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label>Ferme</label>
+                                <select name="ferme_id" class="form-control">
+                                    <option value="">Toutes les fermes</option>
+                                    {% for f in fermes %}
+                                        <option value="{{ f.id }}" {{ app.request.get('ferme_id') == f.id ? 'selected' : '' }}>
+                                            {{ f.nom }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label>Date début</label>
+                                <input type="date" name="date_debut" class="form-control" value="{{ app.request.get('date_debut') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label>Date fin</label>
+                                <input type="date" name="date_fin" class="form-control" value="{{ app.request.get('date_fin') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label>&nbsp;</label>
+                                <div>
+                                    <button class="btn btn-primary">
+                                        <i class="fa fa-search"></i> Rechercher
+                                    </button>
+                                    <a href="{{ path('app_production_list') }}" class="btn btn-default" style="background-color: #fff; border: 1px solid #ccc;">
+                                        <i class="fa fa-refresh"></i> Réinitialiser
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    <hr>
+                    <div class="alert alert-info">
+                        <strong>
+                            <i class="fa fa-calendar"></i>
+                            Période affichée :
+                        </strong>
+                        {{ current_mois }}/{{ current_an }}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr class="text-center">
+                                    <th>Date</th>
+                                    <th>Ferme</th>
+                                    <th>Bâtiment</th>
+                                    <th>Bande</th>
+                                    <th>Âge</th>
+                                    <th>OAC</th>
+                                    <th>Sales</th>
+                                    <th>Cassés</th>
+                                    <th>Double</th>
+                                    <th>Blancs</th>
+                                    <th>Effectif Initial</th>
+                                    <th>Mortalité</th>
+                                    <th>Cumul</th>
+                                    <th>Restant</th>
+                                    <th>% OAC</th>
+                                    <th width="120">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for p in productions %}
+                            {% set restant_f = (p.nb_femelles_initial > 0) ? (p.nb_femelles_initial - p.total_morts_f) : 0 %}
+                            {% set restant_m = (p.nb_males_initial > 0) ? (p.nb_males_initial - p.total_morts_m) : 0 %}
+                            <tr>
+                                <td class="text-center">{{ p.date|date('d/m/Y') }}</td>
+                                <td>{{ p.ferme_nom }}</td>
+                                <td class="text-center">
+                                    <span class="label label-default">{{ p.n_bande_manuelle }}</span>
+                                </td>
+                                <td class="text-center"><strong>{{ p.code_bande }}</strong></td>
+                                <td class="text-center">
+                                    <span class="label label-info">
+                                        {{ p.age_semaines is not null ? p.age_semaines ~ ' Sem.' : '-' }}
+                                    </span>
+                                </td>
+                                <td class="text-center text-success">
+                                    <strong style="font-size:15px;">
+                                        {{ p.oac_jour|default(0)|number_format(0,'.',' ') }}
+                                    </strong>
+                                </td>
+                                <td class="text-center">{{ p.oeufs_sales|default(0)|number_format(0,'.',' ') }}</td>
+                                <td class="text-center">{{ p.oeufs_casses|default(0)|number_format(0,'.',' ') }}</td>
+                                <td class="text-center">{{ p.double_jaune|default(0)|number_format(0,'.',' ') }}</td>
+                                <td class="text-center">{{ p.blanche|default(0)|number_format(0,'.',' ') }}</td>
+                                <td class="text-center">
+                                    {% if p.nb_femelles_initial > 0 or p.nb_males_initial > 0 %}
+                                        <span class="text-primary">
+                                            <strong>{{ p.nb_femelles_initial|number_format(0,'.',' ') }}</strong> F /
+                                            <strong>{{ p.nb_males_initial|number_format(0,'.',' ') }}</strong> M
+                                        </span>
+                                    {% else %}
+                                        <span class="text-danger">Non renseigné</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="text-danger">
+                                        <strong>{{ p.morts_femelles }}</strong> F /
+                                        <strong>{{ p.morts_males }}</strong> M
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <strong>{{ (p.total_morts_f + p.total_morts_m)|number_format(0,'.',' ') }}</strong>
+                                </td>
+                                <td class="text-center">
+                                    {% if p.nb_femelles_initial > 0 or p.nb_males_initial > 0 %}
+                                        <span class="text-success">
+                                            <strong>{{ restant_f|number_format(0,'.',' ') }}</strong> F /
+                                            <strong>{{ restant_m|number_format(0,'.',' ') }}</strong> M
+                                        </span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% set pct_oac = restant_f > 0 ? ((p.oac_jour|default(0) / restant_f) * 100) : 0 %}
+                                    {{ pct_oac|number_format(2, ',', ' ') }} %
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ path('app_production_details', {'id': p.id}) }}" class="btn btn-info btn-xs" title="Voir">
+                                        <i class="fa fa-eye"></i>
+                                    </a>
+                                    <a href="{{ path('app_production_edit', {'id': p.id}) }}" class="btn btn-warning btn-xs" title="Modifier">
+                                        <i class="fa fa-pencil"></i>
+                                    </a>
+                                    <form method="post" action="{{ path('app_production_delete', {'id': p.id}) }}" style="display:inline-block;" onsubmit="return confirm('Supprimer cette production ?');">
+                                        <button type="submit" class="btn btn-danger btn-xs" title="Supprimer">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </form>
+                                    <a href="{{ path('app_production_triage', {'id': p.id}) }}" class="btn btn-xs btn-primary" title="Triage">
+                                        <i class="fa fa-balance-scale"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="16" class="text-center text-muted">
+                                    <i class="fa fa-info-circle"></i> Aucune production enregistrée.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr style="font-weight: bold; background-color: #f9f9f9;">
+                                    <td colspan="5">TOTAL</td>
+                                    <td class="text-center">{{ totaux.oac|default(0)|number_format(0,'.',' ') }}</td>
+                                    <td class="text-center">{{ totaux.sales|default(0)|number_format(0,'.',' ') }}</td>
+                                    <td class="text-center">{{ totaux.casses|default(0)|number_format(0,'.',' ') }}</td>
+                                    <td class="text-center">{{ totaux.double|default(0)|number_format(0,'.',' ') }}</td>
+                                    <td class="text-center">{{ totaux.blanche|default(0)|number_format(0,'.',' ') }}</td>
+                                    <td colspan="6"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fermeSelect = document.getElementById('ferme_select');
+    const bandeSelect = document.getElementById('bande_select');
+    const bandeHelp = document.getElementById('bande_help');
+    const bandesActives = {{ bandesActives|json_encode|raw }};
+    
+    const inputOAC = document.getElementById('input_oac');
+    const inputPctOAC = document.getElementById('pourcentage_oac');
+    const inputFemellesInit = document.getElementById('nb_femelles_initial');
+    const inputMortsFemelles = document.getElementById('morts_femelles');
+
+    // Fonction de calcul automatique du % OAC
+    function calculerPctOAC() {
+        if (!inputOAC || !inputPctOAC) return;
+        
+        let oacValue = parseFloat(inputOAC.value) || 0;
+        let femellesInit = parseFloat(inputFemellesInit ? inputFemellesInit.value : 0) || 0;
+        let mortsFem = parseFloat(inputMortsFemelles ? inputMortsFemelles.value : 0) || 0;
+        
+        // Effectif restant de femelles (Initial - Morts)
+        let effectifRestantF = femellesInit - mortsFem;
+
+        if (effectifRestantF > 0) {
+            let calcul = (oacValue / effectifRestantF) * 100;
+            inputPctOAC.value = calcul.toFixed(2);
+        } else if (femellesInit > 0) {
+            let calcul = (oacValue / femellesInit) * 100;
+            inputPctOAC.value = calcul.toFixed(2);
+        } else {
+            inputPctOAC.value = '';
+        }
+    }
+
+    if(inputOAC && inputPctOAC) {
+        inputOAC.addEventListener('input', calculerPctOAC);
+        if(inputFemellesInit) inputFemellesInit.addEventListener('input', calculerPctOAC);
+        if(inputMortsFemelles) inputMortsFemelles.addEventListener('input', calculerPctOAC);
+    }
+
+    // Gestion du changement de ferme pour charger les bandes dynamiquement
+    if(fermeSelect) {
+        fermeSelect.addEventListener('change', function () {
+            const fermeId = parseInt(this.value);
+            bandeSelect.innerHTML = '<option value="">Sélectionner une bande</option>';
+            
+            if (!fermeId) {
+                bandeSelect.disabled = true;
+                bandeHelp.innerText = "Sélectionnez d'abord une ferme.";
+                return;
+            }
+            
+            bandeSelect.disabled = false; 
+            
+            const bandes = bandesActives.filter(function (b) {
+                return parseInt(b.ferme_id) === fermeId;
+            });
+            
+            if (bandes.length === 0) {
+                bandeHelp.innerHTML = '<span class="text-danger">Aucune bande active pour cette ferme.</span>';
+                return;
+            }
+            
+            bandes.forEach(function (bande) {
+                let option = document.createElement('option');
+                option.value = bande.id;
+                option.innerText = bande.code_bande + " (Âge : " + (bande.age_actuel || 0) + " semaines)";
+                bandeSelect.appendChild(option);
+            });
+            
+            bandeHelp.innerHTML = '<span class="text-success">Sélectionnez une bande active.</span>';
+        });
+    }
+});
+</script>
+{% endblock %}

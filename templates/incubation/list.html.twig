@@ -1,0 +1,144 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+Suivi d'Incubation
+{% endblock %}
+
+{% block stylesheets %} 
+<style> 
+    .table-excel th { background-color: #cfe2f3; text-align: center; vertical-align: middle !important; font-size: 13px; font-weight: bold;}
+    .table-excel td { text-align: center; vertical-align: middle !important; font-size: 13px;}
+    .val-bold { font-weight: bold; }
+    .text-success-custom { color: #1c84c6; font-weight: bold;}
+    .text-danger-custom { color: #ed5565; font-weight: bold;}
+    .action-btns .btn { margin: 1px; }
+    .filter-card { background: #f8f9fa; border: 1px solid #e7eaec; padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+    .filter-label { font-size: 13px; margin-bottom: 5px; display: block; font-weight: bold; }
+ </style>
+{% endblock %}
+ 
+{% block body %}
+    <div class="container-fluid"> 
+        
+        {# Barre de Filtres M9adda b Grid Bootstrap #}
+        <div class="filter-card">
+            <form method="GET" action="{{ path('app_incubation_list') }}">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label for="ferme_id" class="filter-label">Ferme :</label>
+                        <select name="ferme_id" id="ferme_id" class="form-control">
+                            <option value="">-- Toutes les fermes --</option>
+                            {% for f in fermes %}
+                                <option value="{{ f.id }}" {{ fermeId == f.id ? 'selected' : '' }}>{{ f.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="date_debut" class="filter-label">Du :</label>
+                        <input type="date" name="date_debut" id="date_debut" class="form-control" value="{{ dateDebut }}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="date_fin" class="filter-label">Au :</label>
+                        <input type="date" name="date_fin" id="date_fin" class="form-control" value="{{ dateFin }}">
+                    </div>
+
+                    <div class="col-md-3" style="padding-top: 24px;">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-filter"></i> Filtrer
+                        </button>
+                        <a href="{{ path('app_incubation_list') }}" class="btn btn-default">
+                            <i class="fa fa-undo"></i> Réinitialiser
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {# Tableau des données #}
+        <div class="row mb-3">
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5><i class="fa fa-table"></i> Tableau de Bord : Incubation & Éclosion</h5>
+                        <div class="ibox-tools">
+                            <a href="{{ path('app_incubation_add') }}" class="btn btn-primary btn-sm">
+                                <i class="fa fa-plus"></i> Nouvelle Mise en Incubation
+                            </a>
+                        </div>
+                    </div>
+                    <div class="ibox-content">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover table-excel">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Ferme prod.</th>
+                                        <th>Total Incubation</th>
+                                        <th>Date éclosion</th>
+                                        <th>Œufs clairs</th>
+                                        <th>Total poussin</th>
+                                        <th>% P</th>
+                                        <th>Déchet</th>
+                                        <th>% D</th>
+                                        <th>Destination / Clients</th>
+                                        <th style="min-width: 110px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for inc in incubations %}
+                                        {% set total_incub = inc.quantite|default(1) %} 
+                                        {% set total_incub_calc = total_incub > 0 ? total_incub : 1 %}
+                                        {% set poussins = inc.poussins|default(0) %}
+                                        {% set dechet = inc.dechet|default(0) %}
+                                        {% set oeufs_clairs = inc.oeufs_clairs|default(0) %}
+                                        {% set perc_p = (poussins / total_incub_calc) * 100 %}
+                                        {% set perc_d = (dechet / total_incub_calc) * 100 %}
+
+                                        <tr>
+                                            <td>{{ inc.incub_date|date('Y-m-d') }}</td>
+                                            <td class="val-bold">{{ inc.ferme_nom|default('-') }}</td>
+                                            <td class="text-success-custom">{{ inc.quantite|number_format(0, '.', ' ') }}</td>
+                                            
+                                            <td>{{ inc.eclos_date|date('Y-m-d') }}</td>
+                                            
+                                            <td>{{ oeufs_clairs > 0 ? oeufs_clairs|number_format(0, '.', ' ') : '-' }}</td>
+                                            <td class="val-bold">{{ poussins > 0 ? poussins|number_format(0, '.', ' ') : '-' }}</td>
+                                            <td class="{{ perc_p > 0 ? 'text-success-custom' : '' }}">{{ perc_p > 0 ? perc_p|number_format(2) ~ '%' : '-' }}</td>
+                                            
+                                            <td>{{ dechet > 0 ? dechet|number_format(0, '.', ' ') : '-' }}</td>
+                                            <td class="{{ perc_d > 0 ? 'text-danger-custom' : '' }}">{{ perc_d > 0 ? perc_d|number_format(2) ~ '%' : '-' }}</td>
+                                            
+                                            <td style="text-align: left; font-size: 11px;">
+                                                {% if inc.details_ventes %}
+                                                    {{ inc.details_ventes }}
+                                                {% else %}
+                                                    <span class="text-muted"><i class="fa fa-hourglass-half text-warning"></i> En attente</span>
+                                                {% endif %}
+                                            </td>
+                                            
+                                            <td class="action-btns">
+                                                <a href="{{ path('app_incubation_eclosion', {'id': inc.id}) }}" class="btn btn-xs btn-default" title="Saisir Éclosion"><i class="fa fa-edit"></i></a>
+                                                <a href="{{ path('app_incubation_reglement', {'id': inc.id}) }}" class="btn btn-xs btn-primary" title="Saisir Règlement"><i class="fa fa-money"></i></a>
+                                                
+                                                <form method="post" action="{{ path('app_incubation_delete', {'id': inc.id}) }}" style="display:inline-block" onsubmit="return confirm('Voulez-vous vraiment supprimer cette incubation ?');">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_incub_' ~ inc.id) }}">
+                                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i class="fa fa-trash"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="11" class="text-center text-muted py-4">Aucune mise en incubation trouvée pour ces critères.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Saisir Mortalité{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+        <h1>Enregistrer une perte quotidienne</h1>
+        <div class="card shadow-sm p-4 mt-3">
+            <form method="post">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Date</label>
+                        <input type="date" name="date" class="form-control" value="{{ "now"|date("Y-m-d") }}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Ferme</label>
+                        <select name="ferme_id" class="form-control" required>
+                            {% for ferme in fermes %}
+                                <option value="{{ ferme.id }}">{{ ferme.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="alert alert-danger">
+                            <label>Morts Femelles</label>
+                            <input type="number" name="nb_morts_femelles" class="form-control" value="0">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="alert alert-secondary">
+                            <label>Morts Mâles</label>
+                            <input type="number" name="nb_morts_males" class="form-control" value="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-danger">Enregistrer la mortalité</button>
+                    <a href="{{ path('app_mortalite_index') }}" class="btn btn-outline-secondary">Retour</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

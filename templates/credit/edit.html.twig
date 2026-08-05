@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %} Modifier le crédit {% endblock %}
+
+{% block stylesheets %}
+    <style>
+        .font-weight-bold { font-weight: bold; }
+        .text-navy { color: #1ab394; }
+        /* Harmonisation des formulaires compacts */
+        .ibox-content label { font-weight: bold; font-size: 0.85em; margin-top: 10px; }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5><i class="fa fa-edit text-navy"></i> Modifier les informations du crédit</h5>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                    {{ form_start(form) }}
+                        <div class="row">
+                            <div class="col-md-12">
+                                {{ form_widget(form) }}
+                            </div>
+                        </div>
+
+                        {# LIGNE DE SEPARATION #}
+                        <div class="hr-line-dashed" style="border-top: 1px dashed #e9b24e; margin: 20px 0;"></div>
+
+                        <div class="form-group text-right">
+                            <a href="{{ path('credit_config_list') }}" class="btn btn-white font-weight-bold">
+                                <i class="fa fa-arrow-left"></i> Retour
+                            </a>
+                            
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

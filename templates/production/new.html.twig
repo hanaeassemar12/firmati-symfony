@@ -1,0 +1,101 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Saisie Production - Firmati{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <h2 class="mb-4">Saisie de la Production Quotidienne</h2>
+
+    <div class="card shadow-sm border-0 p-4">
+        <form method="post">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label font-weight-bold">Date de récolte</label>
+                    <input type="date" name="date" class="form-control" value="{{ "now"|date("Y-m-d") }}" required>
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label class="form-label font-weight-bold">Bâtiment source</label>
+                    <select name="batiment_id" id="select-batiment" class="form-select" required>
+                        <option value="">-- Choisir le bâtiment --</option>
+                        {% for batiment in batiments %}
+                            <option value="{{ batiment.id }}">
+                                {{ batiment.ferme_nom }} - {{ batiment.batiment_nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <div id="info-effectif" class="mt-2 d-none">
+                        <span class="badge bg-info text-dark">
+                            <i class="fas fa-users"></i> Effectif actuel : <span id="valeur-effectif">--</span> femelles
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-4">
+            <div class="row align-items-end">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label font-weight-bold">Type d'œuf</label>
+                    <select name="type_oeuf_id" class="form-select" required>
+                        {% for type in typesOeufs %}
+                            <option value="{{ type.id }}">{{ type.libelle }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label font-weight-bold">Quantité (Unités)</label>
+                    <input type="number" name="quantite" class="form-control" placeholder="0" required>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label font-weight-bold">Destination</label>
+                    <select name="destination" class="form-select">
+                        <option value="Couvoir">Couvoir (OAC)</option>
+                        <option value="Vente">Vente / Consommation</option>
+                        <option value="Pertes">Pertes</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2 mb-3">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-plus"></i> Ajouter
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="mt-5">
+        <h4>Récapitulatif du mois</h4>
+        <div id="recap-production">
+            {# Ici on pourra inclure le tableau avec le taux de ponte automatique #}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block javascripts %}
+<script>
+document.getElementById('select-batiment').addEventListener('change', function() {
+    const batimentId = this.value;
+    const infoDiv = document.getElementById('info-effectif');
+    const valeurSpan = document.getElementById('valeur-effectif');
+
+    if (batimentId) {
+        infoDiv.classList.remove('d-none');
+        valeurSpan.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Calcul en cours...';
+
+        // Appel à notre nouvelle API
+        fetch(`/production/api/effectif/${batimentId}`)
+            .then(response => response.json())
+            .then(data => {
+                valeurSpan.innerHTML = `<strong>${data.femelles}</strong> femelles / <strong>${data.males}</strong> mâles`;
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                valeurSpan.innerText = "Erreur de chargement";
+            });
+    } else {
+        infoDiv.classList.add('d-none');
+    }
+});
+</script>
+{% endblock %}

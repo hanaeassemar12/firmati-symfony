@@ -1,0 +1,402 @@
+{% extends "base.html.twig" %}
+
+{% block title %}	
+   Rapports > Situation Fournisseur
+{% endblock %}
+
+{% block stylesheets %}
+    <style>
+        .detail-section-invest { display: none; margin-top: 20px; }
+        .detail-section { display:none; margin-top:20px; }
+        .filter-section { background:#fff; padding:20px; border-radius:8px; border: 1px solid #ddd; }
+
+        .tr-total {
+            background-color: #e9b24eff !important;
+            font-weight: 700;
+        }
+        .alignDroit { text-align:right; white-space: nowrap; }
+        .table-sm td, .table-sm th { padding: .3rem; font-size: 0.85rem; }
+        
+        /* Style pour les lignes en retard */
+        .bg-overdue { background-color: #f8d7da !important; }
+    </style> 
+{% endblock %}
+
+
+{% block body %}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-12">
+			<div class="ibox float-e-margins">
+				<div class="ibox-title">
+					<h5>Filtre</h5>
+					<div class="ibox-tools">
+						<a class="collapse-link">
+							<i class="fa fa-chevron-up"></i>
+						</a>
+					</div>
+				</div>
+				<div class="ibox-content">
+			       
+
+                    <form method="GET" action="{{ path('app_rapport_situation') }}">  
+                        <div class="row align-items-end">
+                            <div class="col-md-3">
+                                <label class="small font-weight-bold">Fournisseur</label>
+                                <select name="fournisseur_id" class="form-control select2" required>
+                                    <option value="">-- Sélectionner --</option>
+                                    {% for fr in fournisseurs %}
+                                        <option value="{{ fr.id }}" {{ fournisseur_id == fr.id ? 'selected' : '' }}>{{ fr.rs }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="small font-weight-bold">Du</label>
+                                <input type="date" name="date_debut" value="{{ dateDebut }}" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="small font-weight-bold">Au</label>
+                                <input type="date" name="date_fin" value="{{ dateFin }}" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <div class="custom-control custom-checkbox mb-1">
+                                    <input type="checkbox" name="toutes_fermes" class="custom-control-input" id="toutes_fermes" {{ toutes_fermes ? 'checked' : '' }}>
+                                    <label class="custom-control-label small font-weight-bold" for="toutes_fermes">Toutes les fermes</label>
+                                </div>
+                                <select name="ferme_id" id="ferme_id" class="form-control" {{ toutes_fermes ? 'disabled' : '' }}>
+                                    {% for fe in fermes %}
+                                        <option value="{{ fe.id }}" {{ ferme_id == fe.id ? 'selected' : '' }}>{{ fe.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-1">
+                                <label class="small font-weight-bold">Jours</label>
+                                <input type="number" name="nb_jours" value="{{ nbJours }}" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-success btn-block font-weight-bold">Afficher</button>
+                            </div>
+                        </div>
+                    </form>
+                </div> 
+            </div>
+        </div>    
+    </div>
+
+    {% if fournisseur_id %}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+				<div class="ibox-title">
+					<h5>Liste des Investissement</h5>
+					<div class="ibox-tools">
+						<a class="collapse-link">
+							<i class="fa fa-chevron-up"></i>
+						</a>
+					</div>
+				</div>
+				<div class="ibox-content" style="overflow-x: scroll;">
+				    <div class="col-md-5">
+                        <table class="table table-bordered white-bg dataTables">
+                            <thead >
+                                <tr>
+                                    <th>Fournisseur</th>
+                                    <th>Ferme</th>
+                                    <th>Total (DH)</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set grtotalinv = 0 %}
+                                {% for inv in investissements %}
+                                    {% set grtotalinv = grtotalinv + inv.montant_total_invest %}
+                                    <tr>
+                                        <td>{{ inv.fournisseur }}</td>
+                                        <td>{{ inv.ferme }}</td>
+                                        <td class="alignDroit">{{ inv.montant_total_invest|number_format(2, ',', ' ') }}</td>
+                                        <td class="text-center">
+                                            <button class="btn btn-info btn-xs py-0" onclick='filtrerInvest({{ inv.fournisseur|json_encode|raw }}, {{ inv.ferme|json_encode|raw }})'>Détails</button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                <trstyle="background-color:#fff3cd" >
+                                    <td colspan="2">GRAND TOTAL</td>
+                                    <td class="alignDroit">{{ grtotalinv|number_format(2, ',', ' ') }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+              </div>  
+        </div> 
+    </div> 
+    <div class="row">  
+        <div class="col-lg-12">
+              <div class="ibox float-e-margins">
+    				<div class="ibox-title">
+    					<h5> Dépenses et Reglement fournisseur </h5>
+    					<div class="ibox-tools">
+    						<a class="collapse-link">
+    							<i class="fa fa-chevron-up"></i>
+    						</a>
+    					</div>
+    				</div> 
+				<div class="ibox-content" style="overflow-x: scroll;">
+                    <div class="col-md-7">
+                         <h1 class="text-center">Total depenses par ferme</h1>
+                          <div class="table-responsive"> 
+                        <table class="table table-sm table-bordered bg-white shadow-sm">
+                            <thead >
+                                <tr>
+                                    <th>Ferme</th>
+                                    <th>Affaire</th>
+                                    <th>Qte</th>
+                                    <th>Total</th>
+                                    <th>Réglé</th>
+                                    <th>Non Echue</th>
+                                    <th>Echue</th>
+                                    <th>Détails</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set totalqte, totaldep, totalRegle, totalResteNonEchu, totalResteEchu = 0, 0, 0, 0, 0 %}
+                                {% for res in resumeFermes %}
+                                    {% set isOverdue = (res.status == 'overdue') %}
+                                    {% set resteEchu = isOverdue ? res.reste_a_regler : 0 %}
+                                    {% set resteNonEchu = not isOverdue ? res.reste_a_regler : 0 %}
+                                    
+                                    {% set totalqte = totalqte + res.quantite %}
+                                    {% set totaldep = totaldep + res.montant_total_depenses %}
+                                    {% set totalRegle = totalRegle + res.total_regle %}
+                                    {% set totalResteNonEchu = totalResteNonEchu + resteNonEchu %}
+                                    {% set totalResteEchu = totalResteEchu + resteEchu %}
+    
+                                    <tr style="background-color: {{ isOverdue ? '#fff3cd' : '#fff' }}">
+                                        <td>{{ res.nom }}</td>
+                                        <td>{{ res.reference }}</td>
+                                        <td class="alignDroit">{{ res.quantite|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit">{{ res.montant_total_depenses|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit">{{ res.total_regle|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit text-muted">{{ resteNonEchu > 0 ? resteNonEchu|number_format(2, ',', ' ') : "-" }}</td>
+                                        <td class="alignDroit font-weight-bold text-danger">{{ resteEchu > 0 ? resteEchu|number_format(2, ',', ' ') : "-" }}</td>
+                                        <td class="text-center">
+                                            <button class="btn btn-sm btn-outline-primary py-0" onclick="filtrerDetails('{{ res.nom|e('js') }}', '{{ res.reference|e('js') }}')">Voir</button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                <tr style="background-color:#54A879">
+                                    <td colspan="2">TOTAL</td>
+                                    <td class="alignDroit">{{ totalqte|number_format(2, ',', ' ') }}</td>
+                                    <td class="alignDroit">{{ totaldep|number_format(2, ',', ' ') }}</td>
+                                    <td class="alignDroit">{{ totalRegle|number_format(2, ',', ' ') }}</td>
+                                    <td class="alignDroit">{{ totalResteNonEchu|number_format(2, ',', ' ') }}</td>
+                                    <td class="alignDroit text-danger">{{ totalResteEchu|number_format(2, ',', ' ') }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                    </table>
+                </div>
+                    </div>
+                    <div class="col-md-5">
+                    
+                        <h1 class="text-center">Derniers règlements</h1>
+                            <div class="table-responsive"> 
+                            <table class="table table-sm table-bordered bg-white shadow-sm mb-2">
+                                <thead >
+                                    <tr><th>Date</th><th>Montant</th><th>Dispatch</th><th>Mode</th></tr>
+                                </thead>
+                                <tbody>
+                                    {% for d in reglementFrs %}
+                                        <tr {{ loop.index > 10 ? 'class="ligne-reg-extra d-none"' : '' }}>
+                                            <td>{{ d.date_reg }}</td>
+                                            <td class="alignDroit">{{ d.montant|number_format(2, ',', ' ') }}</td>
+                                            <td class="alignDroit">{{ d.montant_dispatche|number_format(2, ',', ' ') }}</td>
+                                            <td>
+                                                {% set modes = {1:'Espèce', 2:'Chèque', 3:'Effet', 4:'Virement', 5:'Versement'} %}
+                                                {{ modes[d.type_reg] ?? 'Autre' }}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if reglementFrs|length > 10 %}
+                            <div class="text-center mb-3">
+                                <button class="btn btn-sm btn-outline-info" id="btnVoirToutReg">Voir tous les règlements ({{ reglementFrs|length }})</button>
+                                <button class="btn btn-sm btn-outline-secondary d-none" id="btnReduireReg">Réinitialiser (Retour)</button>
+                            </div>
+                        {% endif %}
+                    </div>
+            </div>
+                </div>
+        </div>
+     </div>
+    <div class="row"> 
+        <div class="col-lg-12">
+          <div class="ibox float-e-margins">
+    				<div class="ibox-title">
+    					<h5>Detail des Investissement</h5>
+    					<div class="ibox-tools">
+    						<a class="collapse-link">
+    							<i class="fa fa-chevron-up"></i>
+    						</a>
+    					</div>
+    				</div>
+        		<div class="ibox-content" style="overflow-x: scroll;">			
+                    <div id="sectionDétailInvest" class="detail-section-invest card shadow-sm mb-4">
+                    <!--div class="card-header bg-info text-white d-flex justify-content-between">
+                       
+                        <button class="btn btn-sm btn-light" onclick="document.getElementById('sectionDétailInvest').style.display='none'">X</button>
+                    </div-->
+                        <div class="card-body p-2">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="thead-light">
+                                <tr><th>Date</th><th>Ferme</th><th class="text-right">Total</th><th class="text-right">Réglé</th><th class="text-right">Reste</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for idat in investissementsDetails %}
+                                    <tr class="ligne-invest-detail" data-frs="{{ idat.fournisseur }}" data-ferme="{{ idat.ferme }}">
+                                        <td>{{ idat.date_invest|date('d/m/Y') }}</td>
+                                        <td>{{ idat.ferme }}</td>
+                                        <td class="alignDroit">{{ idat.total|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit">{{ idat.regle|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit">{{ idat.reste|number_format(2, ',', ' ') }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr style="background-color:#67D697">
+                                    <td colspan="2">TOTAL FILTRÉ</td>
+                                    <td id="tot-inv-total" class="alignDroit">0,00</td>
+                                    <td id="tot-inv-regle" class="alignDroit">0,00</td>
+                                    <td id="tot-inv-reste" class="alignDroit">0,00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    </div>
+                </div>  
+          </div>
+         </div>
+     </div>     
+    <div class="row"> 
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+    				<div class="ibox-title">
+    					<h5>Detail des dépenses</h5>
+    					<div class="ibox-tools">
+    						<a class="collapse-link">
+    							<i class="fa fa-chevron-up"></i>
+    						</a>
+    					</div>
+    				</div>
+        			<div class="ibox-content" style="overflow-x: scroll;">		
+                        <div id="sectionDepenses" class="detail-section card shadow-sm">
+                            <!--div class="card-header bg-secondary text-white d-flex justify-content-between">
+                                <h5 class="mb-0">Détails des Dépenses</h5>
+                                <button class="btn btn-sm btn-light" onclick="document.getElementById('sectionDepenses').style.display='none'">X</button>
+                            </div-->
+                            <div class="card-body p-2">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead >
+                                        <tr>
+                                            <th>Date</th><th>Ferme</th><th>Affaire</th><th>Description</th>
+                                            <th>Qte</th><th>P.U</th><th>Total</th><th>Réglé</th><th>Impayé</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for d in depenses %}
+                                            <tr class="ligne-detail" data-ferme="{{ d.ferme }}" data-affaire="{{ d.affaire }}">
+                                                <td>{{ d.datedep|date('d/m/Y') }}</td>
+                                                <td>{{ d.ferme }}</td><td>{{ d.affaire }}</td><td>{{ d.description }}</td>
+                                                <td class="alignDroit">{{ d.quantite|number_format(2, ',', ' ') }}</td>
+                                                <td class="alignDroit">{{ d.prixunitaire|number_format(2, ',', ' ') }}</td>
+                                                <td class="alignDroit">{{ d.total|number_format(2, ',', ' ') }}</td>
+                                                <td class="alignDroit">{{ d.total_regle|number_format(2, ',', ' ') }}</td>
+                                                <td class="alignDroit">{{ d.reste|number_format(2, ',', ' ') }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr style="background-color:#67D697">
+                                            <td colspan="4">TOTAL SÉLECTION</td>
+                                            <td id="tot-dep-qte" class="alignDroit">0,00</td>
+                                            <td></td>
+                                            <td id="tot-dep-total" class="alignDroit">0,00</td>
+                                            <td id="tot-dep-regle" class="alignDroit">0,00</td>
+                                            <td id="tot-dep-reste" class="alignDroit">0,00</td>
+                                        </tr>
+                                    </tfoot>
+                            </table>
+                            </div>
+                        </div>
+                    </div>
+                </div> 
+            </div> 
+       </div> 
+</div>
+    {% endif %}
+
+{% endblock %}
+
+{% block bloc_js %}
+<script>
+    const formatter = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    
+    function parseVal(text) {
+        return parseFloat(text.replace(/\s/g,'').replace(',','.')) || 0;
+    }
+
+    function filtrerInvest(frs, ferme) {
+        const section = document.getElementById('sectionDétailInvest');
+        section.style.display = 'block';
+        let tT = 0, tR = 0, tRes = 0;
+
+        document.querySelectorAll('.ligne-invest-detail').forEach(ligne => {
+            const match = (ligne.dataset.frs === frs && ligne.dataset.ferme === ferme);
+            ligne.style.display = match ? '' : 'none';
+            if (match) {
+                const tds = ligne.querySelectorAll('td');
+                tT += parseVal(tds[2].innerText);
+                tR += parseVal(tds[3].innerText);
+                tRes += parseVal(tds[4].innerText);
+            }
+        });
+        
+        document.getElementById('tot-inv-total').innerText = formatter.format(tT);
+        document.getElementById('tot-inv-regle').innerText = formatter.format(tR);
+        document.getElementById('tot-inv-reste').innerText = formatter.format(tRes);
+        section.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function filtrerDetails(nomFerme, refAffaire) {
+        const section = document.getElementById('sectionDepenses');
+        section.style.display = 'block';
+        let q = 0, t = 0, r = 0, i = 0;
+
+        document.querySelectorAll('.ligne-detail').forEach(ligne => {
+            const match = (ligne.dataset.ferme === nomFerme && ligne.dataset.affaire === refAffaire);
+            ligne.style.display = match ? '' : 'none';
+            if (match) {
+                const tds = ligne.querySelectorAll('td');
+                q += parseVal(tds[4].innerText);
+                t += parseVal(tds[6].innerText);
+                r += parseVal(tds[7].innerText);
+                i += parseVal(tds[8].innerText);
+            }
+        });
+
+        document.getElementById('tot-dep-qte').innerText = formatter.format(q);
+        document.getElementById('tot-dep-total').innerText = formatter.format(t);
+        document.getElementById('tot-dep-regle').innerText = formatter.format(r);
+        document.getElementById('tot-dep-reste').innerText = formatter.format(i);
+        section.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('toutes_fermes')?.addEventListener('change', function () {
+        document.getElementById('ferme_id').disabled = this.checked;
+    });
+</script>
+{% endblock %}

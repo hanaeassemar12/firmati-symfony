@@ -1,0 +1,128 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<style>
+    .table-custom-grey thead { background-color: #343a40; color: #ffffff; }
+    .table-custom-grey th, .table-custom-grey td { border-color: #dee2e6; }
+    .selected-column { background-color: #e9ecef !important; } 
+    .row-label { background-color: #f8f9fa; font-weight: 600; color: #caced1ff; }
+    .total-column { background-color: #6c757d !important; color: white !important; }
+    .marge-row { background-color: #dee2e6; font-weight: bold; }
+    .btn-grey { background-color: #a9afb4ff; border-color: #b9c1c9ff; color: white; }
+    .btn-grey:hover { background-color: #5a6268; color: white; }
+    .text-negative { color: #dc3545; font-weight: bold; } 
+</style>
+
+<div class="container-fluid mt-4">
+    <h2 class="mb-4 text-uppercase fw-bold text-secondary">Business Overview KPI</h2>
+    
+    <form method="get" class="row g-3 mb-4 align-items-end bg-light p-3 border rounded shadow-sm">
+        <div class="col-md-3">
+            <label class="form-label fw-bold text-muted small">ANNÉE</label>
+            <input type="number" name="year" class="form-control form-control-sm" value="{{ selectedYear }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold text-muted small">MOIS</label>
+            <select name="month" class="form-select form-select-sm">
+                {% for i in 1..12 %}
+                    <option value="{{ i }}" {{ selectedMonth == i ? 'selected' : '' }}>
+                        {{ months[i-1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-grey btn-sm w-100 fw-bold">FILTRER</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered text-center align-middle table-custom-grey">
+            <thead>
+                <tr>
+                    <th class="text-start p-2">Libellé</th>
+                    {% for i in 1..12 %}
+                        <th class="{{ selectedMonth == i ? 'selected-column' : '' }}">
+                            {{ months[i-1]|slice(0, 3)|upper }}
+                        </th>
+                    {% endfor %}
+                    <th class="total-column">TOTAL</th>
+                </tr>
+            </thead>
+            <tbody>
+                {# --- VENTES ET DEPENSES --- #}
+                {% for row in mainData %}
+                <tr>
+                    <td class="text-start ps-3 row-label">{{ row.libelle }}</td>
+                    {% set totalAnnee = 0 %}
+                    {% for i in 1..12 %}
+                        {% set val = attribute(row, 'm' ~ i) %}
+                        {% set totalAnnee = totalAnnee + val %}
+                        <td class="{{ selectedMonth == i ? 'selected-column' : '' }}">
+                            <a href="{{ path('busoverview_details', {type: row.libelle|lower, year: selectedYear, month: i}) }}"
+                               class="text-decoration-none fw-bold text-dark">
+                                {{ val > 0 ? val|number_format(0, '.', ' ') : '-' }}
+                            </a>
+                        </td>
+                    {% endfor %}
+                    <td class="total-column">{{ totalAnnee|number_format(0, '.', ' ') }}</td>
+                </tr>
+                {% endfor %}
+
+                {# --- MARGE BRUTE --- #}
+                <tr class="marge-row">
+                    <td class="text-start ps-3">MARGE BRUTE</td>
+                    {% set totalMargeBrute = 0 %}
+                    {% for i in 1..12 %}
+                        {% set margeMois = mainData[0]['m' ~ i] - mainData[1]['m' ~ i] %}
+                        {% set totalMargeBrute = totalMargeBrute + margeMois %}
+                        <td class="{{ selectedMonth == i ? 'selected-column' : '' }} {{ margeMois < 0 ? 'text-negative' : '' }}">
+                            {{ margeMois|number_format(0, '.', ' ') }}
+                        </td>
+                    {% endfor %}
+                    <td class="total-column">{{ totalMargeBrute|number_format(0, '.', ' ') }}</td>
+                </tr>
+
+                {# --- DÉTAILS FRAIS --- #}
+                <tr class="bg-white">
+                    <td colspan="14" class="text-start fw-bold text-muted small py-2">DÉTAILS FRAIS GÉNÉRAUX</td>
+                </tr>
+                {% for f in fraisDetails %}
+                    <tr class="text-muted">
+                        <td class="text-start ps-4 small row-label" style="font-weight: normal;">{{ f.compte }}</td>
+                        {% set totalF = 0 %}
+                        {% for i in 1..12 %}
+                            {% set valF = attribute(f, 'm' ~ i) %}
+                            {% set totalF = totalF + valF %}
+                            <td class="small {{ selectedMonth == i ? 'selected-column' : '' }}">
+                                <a href="{{ path('busoverview_details', {type: f.compte|lower|replace({' ':'_'}) , year: selectedYear, month: i}) }}"
+                                class="text-decoration-none text-muted">
+                                    {{ valF > 0 ? valF|number_format(0, '.', ' ') : '0' }}
+                                </a>
+                            </td>
+                        {% endfor %}
+                        <td class="fw-bold bg-light small">{{ totalF|number_format(0, '.', ' ') }}</td>
+                    </tr>
+                {% endfor %}
+
+                {# --- MARGE NETTE --- #}
+                <tr class="marge-row" style="background-color: #adb5bd;">
+                    <td class="text-start ps-3">MARGE NETTE</td>
+                    {% set totalMargeNetteAnnee = 0 %}
+                    {% for i in 1..12 %}
+                        {% set sommeFraisMois = 0 %}
+                        {% for f in fraisDetails %}{% set sommeFraisMois = sommeFraisMois + attribute(f, 'm' ~ i) %}{% endfor %}
+                        {% set margeNetteMois = (mainData[0]['m' ~ i] - mainData[1]['m' ~ i]) - sommeFraisMois %}
+                        {% set totalMargeNetteAnnee = totalMargeNetteAnnee + margeNetteMois %}
+                        
+                        <td class="{{ selectedMonth == i ? 'selected-column' : '' }} {{ margeNetteMois < 0 ? 'text-negative' : '' }}">
+                            {{ margeNetteMois|number_format(0, '.', ' ') }}
+                        </td>
+                    {% endfor %}
+                    <td class="total-column">{{ totalMargeNetteAnnee|number_format(0, '.', ' ') }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

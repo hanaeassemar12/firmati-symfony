@@ -1,0 +1,139 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<div class="wrapper wrapper-content animated fadeInRight">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-6">
+            <form method="get" class="row g-2">
+                <div class="col-auto">
+                    <select name="compte" class="form-select" onchange="this.form.submit()">
+                        <option value="">Tous les comptes</option>
+                        {% for cpte in comptes %}
+                            <option value="{{ cpte.id }}" {{ current_compte == cpte.id ? 'selected' : '' }}>{{ cpte.rib }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if current_compte %}
+                <div class="col-auto">
+                    <a href="{{ path('credit_config_list') }}" class="btn btn-outline-secondary btn-sm">X</a>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{{ path('credit_add') }}" class="btn btn-primary">
+                <i class="fa fa-plus"></i> Nouveau Crédit
+            </a>
+        </div>
+    </div>
+    <div class="ibox mb-4">
+        <div class="ibox-content">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Nom du Contrat</th>
+                        <th>RIB Banque</th>
+                        <th class="text-end">Montant Total</th>
+                        <th class="text-end text-success">Total Payé</th>
+                        <th class="text-end text-danger">Reste à Payer</th>
+                        <th class="text-center">Progression</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in credits %}
+                    <tr>
+                        <td><strong>{{ c.nom_credit }}</strong></td>
+                        <td><small>{{ c.rib }}</small></td>
+                        <td class="text-end font-bold">{{ c.montant_total|number_format(2, ',', ' ') }} DH</td>
+                        <td class="text-end text-success font-bold">{{ c.dossier_paye|number_format(2, ',', ' ') }} DH</td>
+                        <td class="text-end text-danger font-bold">{{ c.dossier_reste|number_format(2, ',', ' ') }} DH</td>                      
+                        <td class="text-center">
+                            {% if c.mois_restants == 0 %}
+                                <span class="label label-primary">Terminé</span>
+                            {% else %}
+                                <small class="text-muted">Reste <strong>{{ c.mois_restants }}</strong> / {{ c.total_mois }} mois</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <a href="{{ path('credit_details', {'id': c.id_credit}) }}" 
+                                class="btn btn-info btn-xs" title="Voir l'échéancier">
+                                    <i class="fa fa-calendar"></i> Échéancier
+                                </a>
+                                <a href="{{ path('credit_edit', {'id': c.id_credit}) }}" class="btn btn-warning btn-xs">
+                                    <i class="fa fa-edit"></i> Modifier
+                                </a> 
+                                <a href="{{ path('credit_delete', {'id': c.id_credit}) }}" 
+                                    class="btn btn-danger btn-xs">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="ibox shadow">
+        <div class="ibox-title  text-black"><h5>Échéancier & Suivi des Paiements</h5></div>
+        <div class="ibox-content p-0">
+            <table class="table table-striped mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-3">Date</th>
+                        <th>Dossier</th>
+                        <th class="text-end">Mensualité</th>
+                        <th class="text-center">Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ech in echeances %}
+                    <tr>
+                        <td class="ps-3">{{ ech.date_echeance|date('d/m/Y') }}</td>
+                       <td>
+                            <a href="{{ path('credit_details', {'id': ech.id_credit}) }}" 
+                            class="badge bg-info text-white" 
+                            title="Cliquer pour voir le détail du crédit">
+                                <i class="fa fa-search"></i> {{ ech.nom_credit }}
+                            </a>
+                        </td>
+                        <td class="text-end text-navy font-bold">{{ ech.total|number_format(2, ',', ' ') }} DH</td>
+                        <td class="text-center">
+                            {% if ech.paid %}
+                                <i class="fa fa-check-circle text-success fa-2x" title="Payé le {{ ech.date_payment|date('d/m/Y') }}"></i>
+                            {% else %}
+                                <a href="{{ path('credit_payer_action', {'tab_id': ech.tab_id}) }}" 
+                                   onclick="return confirm('Confirmer le paiement de {{ ech.total }} DH ?')">
+                                    <i class="fa fa-times-circle text-danger fa-2x" style="cursor: pointer;" title="Cliquer pour payer"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="ibox-content text-center shadow-sm">
+                        <h3 class="no-margins font-bold text-navy">{{ stats.total_global|number_format(2) }} DH</h3>
+                        <small>Engagement Total</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="ibox-content text-center shadow-sm">
+                        <h3 class="no-margins font-bold text-success">{{ stats.total_paye|number_format(2) }} DH</h3>
+                        <small>Total Remboursé</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="ibox-content text-center shadow-sm border-left-right">
+                        <h3 class="no-margins font-bold text-danger">{{ stats.reste_a_payer|number_format(2) }} DH</h3>
+                        <small>Reste à Payer</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

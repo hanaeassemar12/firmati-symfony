@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard - Firmati{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <h1 class="mb-4 text-secondary">Tableau de Bord</h1>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white mb-4 shadow border-0">
+                <div class="card-body">
+                    <h5 class="card-title">Production Totale</h5>
+                    <p class="display-4">{{ totalRamassage }}</p>
+                    <p class="card-text">Œufs récoltés au total</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-info text-white mb-4 shadow border-0">
+                <div class="card-body">
+                    <h5 class="card-title">Incubation</h5>
+                    <p class="display-4">{{ totalLots }}</p>
+                    <p class="card-text">Lots mis en couveuse</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card {{ moyenneTaux > 80 ? 'bg-success' : 'bg-warning' }} text-white mb-4 shadow border-0">
+                <div class="card-body">
+                    <h5 class="card-title">Taux de Réussite Moyen</h5>
+                    <p class="display-4">{{ moyenneTaux|number_format(1) }} %</p>
+                    <p class="card-text">Performance des éclosions</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5 p-5 bg-light rounded shadow-sm">
+        <h3></h3>
+        <p class="lead">Utilisez le menu pour gérer vos fermes, ramassages et suivis d'incubation.</p>
+        <hr>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ path('app_ramassage_index') }}" class="btn btn-primary">
+        <i class="fas fa-egg"></i> Ramassages
+    </a>
+    
+    <a href="{{ path('app_lot_incubation_index') }}" class="btn btn-info text-white">
+        <i class="fas fa-thermometer-half"></i> Incubations
+    </a>
+    
+    <a href="{{ path('app_eclosion_index') }}" class="btn btn-success">
+        <i class="fas fa-dove"></i> Éclosions
+    </a>
+    
+    
+
+    <a href="{{ path('app_fermee_index') }}" class="btn btn-secondary">
+        <i class="fas fa-home"></i> Mes Fermes
+    </a>
+</div>
+    </div>
+</div>
+{% endblock %}

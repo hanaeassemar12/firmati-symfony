@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Détails du Ramassage{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+        <h1>Détails du Ramassage #{{ ramassage.id }}</h1>
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tbody>
+                        <tr>
+                            <th style="width: 200px;">ID :</th>
+                            <td>{{ ramassage.id }}</td>
+                        </tr>
+                        <tr>
+    <th>Provenance (Ferme) :</th>
+    <td><span class="badge bg-info text-dark">{{ ramassage.nom_ferme }}</span></td>
+</tr>
+<tr>
+    <th>Type d'œuf :</th>
+    <td>{{ ramassage.type_oeuf_libelle }}</td>
+</tr>
+<tr>
+    <th>Quantité récoltée :</th>
+    <td><strong>{{ ramassage.quantite }}</strong> unités</td>
+</tr>
+<tr>
+    <th>Date de ramassage :</th>
+    <td>{{ ramassage.date_ramassage|date('d/m/Y') }}</td>
+</tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-light">
+                <div class="d-flex justify-content-between">
+                    <a href="{{ path('app_ramassage_index') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Retour à la liste
+                    </a>
+                    <div>
+                        <a href="{{ path('app_ramassage_edit', {'id': ramassage.id}) }}" class="btn btn-warning">
+                            Modifier
+                        </a>
+                        {# Bouton de suppression #}
+                        {{ include('ramassage/_delete_form.html.twig') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

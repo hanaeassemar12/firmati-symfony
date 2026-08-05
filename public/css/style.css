@@ -1,0 +1,356 @@
+/* =============================================
+   FIRMATI.NET - Inspinia Theme (Bootstrap 5)
+   ============================================= */
+
+body {
+    background-color: #f3f3f4;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* ---- iBox Component ---- */
+.ibox {
+    background: #fff;
+    border: 1px solid #e7eaec;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    padding: 0;
+}
+.ibox.float-e-margins {
+    float: left;
+    margin-bottom: 15px;
+    width: 100%;
+}
+.ibox-title {
+    background: #fff;
+    border-bottom: 1px solid #e7eaec;
+    color: inherit;
+    margin: 0;
+    padding: 14px 15px 7px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.ibox-title h5 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-block;
+}
+.ibox-title small {
+    margin-left: 8px;
+    color: #808080;
+    font-weight: 400;
+}
+.ibox-title .ibox-tools {
+    display: inline-block;
+    float: right;
+    margin-top: 0;
+}
+.ibox-content {
+    padding: 15px 20px 20px;
+    border-color: #e7eaec;
+}
+.ibox-footer {
+    border-top: 1px solid #e7eaec;
+    padding: 10px 15px;
+    background: #fff;
+    border-radius: 0 0 3px 3px;
+}
+.ibox-tools {
+    display: inline-block;
+    float: right;
+}
+.ibox-tools a {
+    cursor: pointer;
+    margin-left: 5px;
+    color: #c2c2c2;
+}
+.ibox-tools a:hover {
+    color: #1ab394;
+}
+.ibox-title.edit-mode {
+    background: #f8f9fa;
+}
+
+/* ---- Collapse Link ---- */
+.collapse-link {
+    cursor: pointer;
+}
+.collapse-link::after {
+    content: '\f107';
+    font-family: FontAwesome;
+    display: inline-block;
+    margin-left: 5px;
+    transition: transform 0.2s;
+}
+.collapse-link.collapsed::after {
+    transform: rotate(-90deg);
+}
+
+.ibox-content.collapsed,
+.ibox-content.d-none {
+    display: none;
+}
+
+/* ---- Wrapper ---- */
+.wrapper {
+    padding: 0 20px;
+}
+.wrapper-content {
+    padding: 20px;
+}
+
+/* ---- Text Colors ---- */
+.text-navy {
+    color: #1ab394 !important;
+}
+.text-primary {
+    color: #1c84c6 !important;
+}
+
+/* ---- Font ---- */
+.font-bold {
+    font-weight: 700;
+}
+
+/* ---- Margins (Inspinia) ---- */
+.no-margins { margin: 0 !important; }
+.m-none { margin: 0 !important; }
+.m-b-none { margin-bottom: 0 !important; }
+.m-t-none { margin-top: 0 !important; }
+.m-b-xs { margin-bottom: 5px; }
+.m-b-sm { margin-bottom: 10px; }
+.m-b-md { margin-bottom: 15px; }
+.m-b-lg { margin-bottom: 25px; }
+.m-t-xs { margin-top: 5px; }
+.m-t-sm { margin-top: 10px; }
+.m-t-md { margin-top: 15px; }
+.m-t-lg { margin-top: 25px; }
+.m-r-xs { margin-right: 5px; }
+.m-r-sm { margin-right: 10px; }
+.m-l-sm { margin-left: 10px; }
+.p-xs { padding: 5px; }
+.p-sm { padding: 10px; }
+.p-md { padding: 15px; }
+
+/* ---- Buttons ---- */
+.btn-xs { padding: 0.2rem 0.4rem; font-size: 0.75rem; }
+.btn-white {
+    color: inherit;
+    background: #fff;
+    border: 1px solid #e7eaec;
+}
+.btn-white:hover {
+    background: #f5f5f6;
+    color: inherit;
+    border-color: #ddd;
+}
+.btn-block {
+    display: block;
+    width: 100%;
+    margin-left: 0;
+}
+.btn-outline.btn-primary {
+    color: #1c84c6;
+    border: 1px solid #1c84c6;
+    background: transparent;
+}
+.btn-outline.btn-primary:hover {
+    color: #fff;
+    background: #1c84c6;
+}
+.btn-outline.btn-danger {
+    color: #ed5565;
+    border: 1px solid #ed5565;
+    background: transparent;
+}
+.btn-outline.btn-danger:hover {
+    color: #fff;
+    background: #ed5565;
+}
+.btn-outline.btn-warning {
+    color: #f8ac59;
+    border: 1px solid #f8ac59;
+    background: transparent;
+}
+.btn-outline.btn-warning:hover {
+    color: #fff;
+    background: #f8ac59;
+}
+.btn-outline.btn-info {
+    color: #23c6c8;
+    border: 1px solid #23c6c8;
+    background: transparent;
+}
+.btn-outline.btn-info:hover {
+    color: #fff;
+    background: #23c6c8;
+}
+.btn-outline.btn-success {
+    color: #1ab394;
+    border: 1px solid #1ab394;
+    background: transparent;
+}
+.btn-outline.btn-success:hover {
+    color: #fff;
+    background: #1ab394;
+}
+
+/* ---- Labels (BS3 compat) ---- */
+.label {
+    display: inline-block;
+    padding: .25em .6em;
+    font-size: 75%;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    border-radius: .25em;
+}
+.label-default { background-color: #777; }
+.label-primary { background-color: #1c84c6; }
+.label-success { background-color: #1ab394; }
+.label-info { background-color: #23c6c8; }
+.label-warning { background-color: #f8ac59; color: #fff; }
+.label-danger { background-color: #ed5565; }
+
+/* ---- Tables ---- */
+.white-bg {
+    background-color: #fff;
+}
+
+/* ---- Form ---- */
+.form-group {
+    margin-bottom: 15px;
+}
+.control-label {
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+.input-sm {
+    height: 30px;
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 3px;
+}
+.input-group-addon {
+    background-color: #f5f5f5;
+    border: 1px solid #e5e6e7;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1;
+    color: #555;
+    text-align: center;
+    border-radius: 1px;
+}
+select.form-control.input-sm {
+    height: 30px;
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+/* ---- Well ---- */
+.well {
+    min-height: 20px;
+    padding: 19px;
+    margin-bottom: 20px;
+    background-color: #f5f5f5;
+    border: 1px solid #e3e3e3;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 1px rgba(0,0,0,.05);
+}
+
+/* ---- HR Dashed ---- */
+.hr-line-dashed {
+    border-top: 1px dashed #e7eaec;
+    color: #ffffff;
+    margin: 20px 0;
+    height: 0;
+}
+
+/* ---- Modal InModal ---- */
+.modal.inmodal .modal-header {
+    border-bottom: 1px solid #e7eaec;
+}
+.modal.inmodal .modal-title {
+    font-weight: 600;
+    font-size: 18px;
+    color: #676a6c;
+}
+
+/* ---- Pull ---- */
+.pull-right {
+    float: right !important;
+}
+.pull-left {
+    float: left !important;
+}
+
+/* ---- BS3 Margin/Padding compat ---- */
+.ml-1 { margin-left: .25rem !important; }
+.ml-2 { margin-left: .5rem !important; }
+.ml-3 { margin-left: 1rem !important; }
+.mr-1 { margin-right: .25rem !important; }
+.mr-2 { margin-right: .5rem !important; }
+.mr-3 { margin-right: 1rem !important; }
+.pl-1 { padding-left: .25rem !important; }
+.pl-2 { padding-left: .5rem !important; }
+.pl-3 { padding-left: 1rem !important; }
+.pl-5 { padding-left: 3rem !important; }
+.pr-1 { padding-right: .25rem !important; }
+.pr-2 { padding-right: .5rem !important; }
+.pr-3 { padding-right: 1rem !important; }
+
+/* ---- Custom checkbox ---- */
+.custom-control.custom-checkbox .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: #1ab394;
+    border-color: #1ab394;
+}
+
+/* ---- Clickable Row ---- */
+.clickable-row {
+    cursor: pointer;
+}
+.clickable-row:hover {
+    background-color: #f8f9fa;
+}
+
+/* ---- Animations ---- */
+.animated {
+    animation-duration: 1s;
+    animation-fill-mode: both;
+}
+.animated.fadeInRight {
+    animation-name: fadeInRight;
+}
+.animated.fadeInDown {
+    animation-name: fadeInDown;
+}
+.animated.fadeInUp {
+    animation-name: fadeInUp;
+}
+.animated.pulse {
+    animation-name: pulse;
+}
+
+@keyframes fadeInRight {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse {
+    from { transform: scale3d(1, 1, 1); }
+    50% { transform: scale3d(1.05, 1.05, 1.05); }
+    to { transform: scale3d(1, 1, 1); }
+}

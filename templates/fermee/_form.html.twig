@@ -1,0 +1,15 @@
+<form method="post">
+    <div class="mb-3">
+        <label for="nom">Nom</label>
+        <input type="text" id="nom" name="nom" class="form-control" value="{{ fermee.nom|default('') }}" required>
+    </div>
+
+    <div class="mb-3">
+        <label for="adresse">Adresse</label>
+        <input type="text" id="adresse" name="adresse" class="form-control" value="{{ fermee.adresse|default('') }}">
+    </div>
+
+    {# Le societe_id est forcé à 3 dans le contrôleur, pas besoin de champ ici #}
+
+    <button class="btn btn-primary">{{ button_label|default('Save') }}</button>
+</form>

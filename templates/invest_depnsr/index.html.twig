@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <style>
+        .alignDroit{ text-align:right; white-space: nowrap; }
+        .tr-total { background: linear-gradient(90deg,#f1f3f5,#e9ecef); font-weight:700; border-top:2px solid #343a40;}
+        .tr-total td { padding:8px 6px; font-size:0.9rem; }
+        .tr-total td:nth-child(1) { color:#060707ff; } 
+        .tr-total td:nth-child(2) { color:#060707ff; } 
+        .tr-total td:nth-child(3) { color:#060707ff; } 
+        .tr-total td:nth-child(4) { color:#dc3545; } 
+    </style>
+</head>
+<body class="bg-light p-4">
+    <h4><center>Dépenses et Investissements</center></h4>
+    <h6><center><a href="/fournisseur/situation">Voir Page Situation Fournisseurs</a></center></h6>
+    
+    <div class="container-fluid">
+        <div class="bg-white p-3 shadow-sm mb-4">
+            <form method="GET">
+                <div class="row align-items-end">
+                    <div class="col-6 col-md-2">
+                        <label class="small font-weight-bold">Du</label>
+                        <input type="date" name="date_debut" value="{{ dateDebut }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="small font-weight-bold">Au</label>
+                        <input type="date" name="date_fin" value="{{ dateFin }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-8 col-md-2">
+                        <button type="submit" class="btn btn-success btn-block font-weight-bold">Afficher</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="row mb-5 gx-5">
+            <div class="col-md-5 mr-md-4">
+                <h5 class="text-center"> Dépenses Échues à {{ nbJours }}j</h5>
+                <table class="table table-sm table-bordered bg-white shadow-sm mb-2">
+                    <thead class="bg-dark text-white">
+                        <tr>
+                            <th>Fournisseur</th>
+                            <th>montant</th>
+                            <th>total_reglé</th> 
+                            <th>NonEchue</th>
+                            <th>Echue</th>
+                            <th>Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set totalmntdep, totalreg, totalReste, totalEchu, totalNonEchu = 0, 0, 0, 0, 0 %}
+                        {% for dep in depenses %}
+                            {% set totalmntdep = totalmntdep + dep.montant_total_depenses %}
+                            {% set totalreg = totalreg + dep.total_regle %}
+                            {% set totalReste = totalReste + dep.reste_a_regler %}
+                            {% set totalEchu = totalEchu + dep.montant_overdue %}
+                            {% set totalNonEchu = totalNonEchu + dep.montant_not_overdue %}
+                            <tr>
+                                <td>{{ dep.fournisseur }}</td>
+                                <td class="alignDroit">{{ dep.montant_total_depenses|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit">{{ dep.total_regle|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit">{{ dep.montant_not_overdue|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit text-danger font-weight-bold" style="background-color: #ecca9cff;">{{ dep.montant_overdue|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit balance-click text-primary" data-type="depense" data-fournisseur="{{ dep.fournisseur }}" style="cursor:pointer">
+                                    {{ dep.reste_a_regler|number_format(2,',',' ') }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        <tr class="font-weight-bold" style="background-color: #e9b24eff;">
+                            <td>GRAND TOTAL</td>
+                            <td class="alignDroit">{{ totalmntdep|number_format(2,',',' ') }}</td>
+                            <td class="alignDroit">{{ totalreg|number_format(2,',',' ') }}</td>
+                            <td class="alignDroit">{{ totalNonEchu|number_format(2,',',' ') }}</td> 
+                            <td class="alignDroit text-danger">{{ totalEchu|number_format(2,',',' ') }}</td>
+                            <td class="alignDroit">{{ totalReste|number_format(2,',',' ') }}</td> 
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="col-md-5">
+                <h5 class="text-center"> Investissements Échues à {{ nbJours }}j</h5>
+                <table class="table table-sm table-bordered bg-white shadow-sm">
+                    <thead class="bg-dark text-white">
+                        <tr>
+                            <th>Fournisseur</th>
+                            <th>montant</th>
+                            <th>total_reglé</th>
+                            <th>NonEchue</th>
+                            <th>Echue</th>
+                            <th>Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set totalmntinv, totalreginv, totalResteinv, totalEchuinv, totalNonEchuinv = 0, 0, 0, 0, 0 %}
+                        {% for inv in investissements %}
+                            {% set totalmntinv = totalmntinv + inv.montant_total_invest %}
+                            {% set totalreginv = totalreginv + inv.total_regleinv %}
+                            {% set totalResteinv = totalResteinv + inv.reste_a_reglerinv %}
+                            {% set totalEchuinv = totalEchuinv + inv.montant_overdueinv %}
+                            {% set totalNonEchuinv = totalNonEchuinv + inv.montant_not_overdueinv %}
+                            <tr>
+                                <td>{{ inv.fournisseur }}</td>
+                                <td class="alignDroit">{{ inv.montant_total_invest|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit">{{ inv.total_regleinv|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit">{{ inv.montant_not_overdueinv|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit text-danger font-weight-bold" style="background-color: #ecca9cff;">{{ inv.montant_overdueinv|number_format(2,',',' ') }}</td>
+                                <td class="alignDroit balance-click text-primary" data-type="invest" data-fournisseur="{{ inv.fournisseur }}" style="cursor:pointer">
+                                    {{ inv.reste_a_reglerinv|number_format(2,',',' ') }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        <tr class="font-weight-bold" style="background-color: #e9b24eff;">
+                            <td>GRAND TOTAL</td>
+                            <td class="alignDroit">{{ totalmntinv|number_format(2,',',' ') }}</td>
+                            <td class="alignDroit">{{ totalreginv|number_format(2,',',' ') }}</td>
+                            <td class="alignDroit">{{ totalNonEchuinv|number_format(2,',',' ') }}</td> 
+                            <td class="alignDroit text-danger">{{ totalEchuinv|number_format(2,',',' ') }}</td>
+                            <td class="alignDroit">{{ totalResteinv|number_format(2,',',' ') }}</td> 
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="detailsDepense" class="mt-4" style="display:none">
+            <h5>Détails Dépenses</h5>
+            <table class="table table-sm table-bordered bg-white shadow-sm">
+                <thead class="bg-dark text-white">
+                    <tr><th>Date</th><th>Ferme</th><th>Qté</th><th>PU</th><th>Total</th><th>Réglé</th><th>Reste</th></tr>
+                </thead>
+                <tbody>
+                    {% for d in depensesDetails %}
+                    <tr class="dep-row" data-fournisseur="{{ d.fournisseur }}">
+                        <td>{{ d.date }}</td><td>{{ d.ferme }}</td>
+                        <td class="alignDroit">{{ d.quantite }}</td>
+                        <td class="alignDroit">{{ d.prixunitaire|number_format(2,',',' ') }}</td>
+                        <td class="alignDroit">{{ d.total|number_format(2,',',' ') }}</td>
+                        <td class="alignDroit">{{ d.regle|number_format(2,',',' ') }}</td>
+                        <td class="alignDroit text-danger font-weight-bold">{{ d.reste|number_format(2,',',' ') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="font-weight-bold" style="background-color: #e9b24eff;">
+                        <td colspan="2">TOTAL FILTRÉ</td><td class="text-right">0</td><td></td><td class="text-right">0</td><td class="text-right">0</td><td class="text-danger text-right">0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="detailsInvest" class="mt-4" style="display:none">
+            <h5>Détails Investissements</h5>
+            <table class="table table-sm table-bordered bg-white shadow-sm">
+                <thead class="bg-dark text-white">
+                    <tr><th>Date</th><th>Ferme</th><th>Total</th><th>Réglé</th><th>Reste</th></tr>
+                </thead>
+                <tbody>
+                    {% for i in investDetails %}
+                    <tr class="inv-row" data-fournisseur="{{ i.fournisseur }}">
+                        <td>{{ i.date }}</td><td>{{ i.ferme }}</td>
+                        <td class="alignDroit">{{ i.total|number_format(2,',',' ') }}</td>
+                        <td class="alignDroit">{{ i.regle|number_format(2,',',' ') }}</td>
+                        <td class="alignDroit text-danger font-weight-bold">{{ i.reste|number_format(2,',',' ') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="font-weight-bold" id="rowTotalInvest" style="background-color: #e9b24eff;">
+                        <td colspan="2" class="text-center">TOTAL FILTRÉ</td><td class="text-right">0</td><td class="text-right">0</td><td class="text-danger text-right">0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const formatter = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        document.querySelectorAll('.balance-click').forEach(el => {
+            el.addEventListener('click', () => {
+                const fournisseur = el.dataset.fournisseur;
+                const type = el.dataset.type;
+
+                document.getElementById('detailsDepense').style.display = 'none';
+                document.getElementById('detailsInvest').style.display = 'none';
+
+                if(type === 'depense'){
+                    document.getElementById('detailsDepense').style.display = 'block';
+                    document.querySelectorAll('.dep-row').forEach(r => {
+                        r.style.display = r.dataset.fournisseur === fournisseur ? '' : 'none';
+                    });
+                    recalculerTotaux();
+                } else {
+                    document.getElementById('detailsInvest').style.display = 'block';
+                    document.querySelectorAll('.inv-row').forEach(r => {
+                        r.style.display = r.dataset.fournisseur === fournisseur ? '' : 'none';
+                    });
+                    recalculerTotaux2();
+                }
+                window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'});
+            });
+        });
+
+        function recalculerTotaux() {
+            let col1 = 0, col3 = 0, col4 = 0, col5 = 0;
+            document.querySelectorAll('.dep-row').forEach(ligne => {
+                if (ligne.style.display === 'none') return;
+                const tds = ligne.querySelectorAll('td');
+                col1 += parseFloat(tds[2].innerText.replace(/\s/g,'').replace(',','.')) || 0; // Qté
+                col3 += parseFloat(tds[4].innerText.replace(/\s/g,'').replace(',','.')) || 0; // Total
+                col4 += parseFloat(tds[5].innerText.replace(/\s/g,'').replace(',','.')) || 0; // Reglé
+                col5 += parseFloat(tds[6].innerText.replace(/\s/g,'').replace(',','.')) || 0; // Reste
+            });
+            const rowTotal = document.querySelector('#detailsDepense tbody tr:last-child');
+            if (rowTotal) {
+                const cells = rowTotal.querySelectorAll('td');
+                cells[1].innerText = formatter.format(col1);
+                cells[3].innerText = formatter.format(col3);
+                cells[4].innerText = formatter.format(col4);
+                cells[5].innerText = formatter.format(col5);
+            }
+        }
+
+        function recalculerTotaux2() {
+            let inv_total = 0, inv_regle = 0, inv_reste = 0;
+            document.querySelectorAll('.inv-row').forEach(ligne => {
+                if (ligne.style.display === 'none') return;
+                const tds = ligne.querySelectorAll('td');
+                inv_total += parseFloat(tds[2].innerText.replace(/\s/g,'').replace(',','.')) || 0;
+                inv_regle += parseFloat(tds[3].innerText.replace(/\s/g,'').replace(',','.')) || 0;
+                inv_reste += parseFloat(tds[4].innerText.replace(/\s/g,'').replace(',','.')) || 0;
+            });
+            const rowTotal2 = document.getElementById('rowTotalInvest');
+            if (rowTotal2) {
+                const cells2 = rowTotal2.querySelectorAll('td');
+                cells2[1].innerText = formatter.format(inv_total);
+                cells2[2].innerText = formatter.format(inv_regle);
+                cells2[3].innerText = formatter.format(inv_reste);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+Modifier le frais
+{% endblock %}
+
+{% block body %}
+<div class="wrapper wrapper-content animated fadeInRight">
+    <div class="row">
+        <div class="col-lg-8 col-lg-offset-2">
+            <div class="ibox shadow-sm">
+                <div class="ibox-title bg-info text-white" style="background-color: #d9edf7; color: #31708f; border-color: #bce8f1;">
+                    <h5><i class="fa fa-edit"></i> Modifier le frais général</h5>
+                </div>
+                <div class="ibox-content">
+                    <form action="{{ path('app_frais_generaux_update', {'id': frais.id}) }}" method="POST">  
+                        <div class="form-group row">
+                            <label class="col-md-3 font-bold">Compte :</label>
+                            <div class="col-md-9">                            
+                                <select name="compte_id" id="compte_id_select" class="form-control select2" required>
+                                    <option value="">-- Sélectionner --</option>
+                                    {% for c in comptes %}
+                                        <option value="{{ c.id }}" {{ c.id == frais.compte_id ? 'selected="selected"' : '' }}>
+                                            {{ c.compte }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <label class="col-md-3 font-bold">Centre de coût :</label>
+                            <div class="col-md-9">
+                                <select name="sous_compte" class="form-control" required>
+                                    {% for sc in sousComptes %}
+                                        <option value="{{ sc.id }}" {{ sc.id == frais.souscompte_id ? 'selected' : '' }}>{{ sc.souscompte }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <label class="col-md-3 font-bold">Règlement :</label>
+                            <div class="col-md-9">                              
+                            <select name="type_operation" class="form-control" required>
+                                {% for m in modes %}
+                                    <option value="{{ m.id }}" {{ m.id == frais.type_operation_id ? 'selected' : '' }}>
+                                        {{ m.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            </div>
+                        </div>
+                      
+                        <div class="form-group row" id="divCompteBancaire" style="display:none;">
+                            <label class="col-md-3 font-bold">Compte Bancaire :</label>
+                            <div class="col-md-9">
+                                <select name="compte_banquaire_id" class="form-control">
+                                    <option value="">-- Sélectionner le compte bancaire --</option>
+                                    {% for cb in comptesBancaires %}
+                                        <option value="{{ cb.id }}" {{ cb.id == compteBancaireIdSelected ? 'selected' : '' }}>
+                                            {{ cb.contact }} - {{ cb.rib }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Sélectionnez le compte pour recréer le mouvement bancaire.</small>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <label class="col-md-3 font-bold">Date :</label>
+                            <div class="col-md-9">
+                                <input type="date" name="date" class="form-control" value="{{ frais.date|date('Y-m-d') }}" required>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <label class="col-md-3 font-bold">Montant :</label>
+                            <div class="col-md-9">
+                                <input type="number" step="0.01" name="montant" class="form-control" value="{{ frais.montant }}" required>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <label class="col-md-3 font-bold">Note :</label>
+                            <div class="col-md-9">
+                                <input type="text" name="note" class="form-control" value="{{ frais.note }}">
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="text-right">
+                            <a href="{{ path('app_frais_generaux') }}" class="btn btn-white">Annuler</a>
+                            <button type="submit" class="btn btn-primary" style="background-color: #00bfa5; border: none; font-weight: bold;">Enregistrer les modifications</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% block bloc_js %}
+<script>
+   document.addEventListener('DOMContentLoaded', function() {
+    const typeOpSelect = document.querySelector('select[name="type_operation"]');
+    const divCompte = document.getElementById('divCompteBancaire');
+    const selectCompte = document.querySelector('select[name="compte_banquaire_id"]');      
+    
+    function toggleCompte() {
+        const val = typeOpSelect.value;
+        
+        if (val && val !== "1" && val !== "9") {
+            divCompte.style.display = 'block';
+            selectCompte.setAttribute('required', 'required'); 
+        } else {
+            divCompte.style.display = 'none';
+            selectCompte.removeAttribute('required');
+            selectCompte.value = ""; 
+        }
+    }      
+    
+    toggleCompte(); // Re-check 
+    typeOpSelect.addEventListener('change', toggleCompte);
+});
+</script>
+{% endblock %}
+
+{% endblock %}

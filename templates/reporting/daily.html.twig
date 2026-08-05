@@ -1,0 +1,204 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard Professionnel - Tableaux{% endblock %}
+
+{% block bloc_css %}
+    <style>
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        .text-center { text-align: center; }
+        .font-weight-bold { font-weight: bold; }
+        .text-navy { color: #1ab394; }
+        .clickable-td {
+            cursor: pointer !important; 
+            transition: background 0.2s;
+        }
+        .clickable-td:hover {
+            background-color: #d9edf7 !important; 
+            color: #1c84c6;
+        }
+        .highlight-selected {
+            background-color: #fcf8e3 !important; 
+            outline: 2px solid #e9b24e;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+    <div class="container-fluid" style="margin-top: 20px;">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5>Reporting de Production : Incubations et Rendements</h5>
+                        <div class="ibox-tools">
+                            <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                        </div>
+                    </div>
+                    <div class="ibox-content">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-bordered white-bg text-center">
+                                    <thead>
+                                        <tr>
+                                            <th>Libellé Synthèse</th>
+                                            <th>Valeur</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr class="clickable-td">
+                                            <td class="text-left font-weight-bold">Total Œufs</td>
+                                            <td class="text-center text-navy font-weight-bold" style="background-color:#fff3cd;">
+                                                {{ totalIncubeMois|number_format(0, '.', ' ') }}
+                                            </td>
+                                        </tr>
+                                        <tr class="clickable-td">
+                                            <td class="text-left font-weight-bold">Taux Éclosion</td>
+                                            <td class="text-center text-navy font-weight-bold" style="background-color:#fff3cd;">
+                                                {{ tauxMoyenEclosion|number_format(1) }}%
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> 
+    <div class="container-fluid">
+        <div class="row">
+            {# Table 1: Production par Ferme #}
+            <div class="col-lg-6">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5>💡 Production par Ferme</h5>
+                        <div class="ibox-tools">
+                            <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                        </div>
+                    </div>
+                    <div class="ibox-content" style="overflow-x: scroll;">
+                        <table class="table table-bordered white-bg">
+                            <thead style="background-color: #cfe2f3;">
+                                <tr>
+                                    <th>Ferme (Provenance)</th>
+                                    <th style="width: 150px;" class="text-right">Quantité Totale</th>
+                                </tr>
+                            </thead>
+                            <tbody>     
+                                {% for item in prodParFerme %}
+                                    <tr class="clickable-td">    
+                                        <td class="font-weight-bold">{{ item.label }}</td>
+                                        <td class="text-right text-navy font-weight-bold">
+                                            {{ item.value|number_format(0, '.', ' ') }}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="2" class="text-center text-muted">Aucune donnée disponible</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {# Table 2: Statut d'Éclosion #}
+            <div class="col-lg-6">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5>📊 Statut d'Éclosion</h5>
+                        <div class="ibox-tools">
+                            <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                        </div>
+                    </div>
+                    <div class="ibox-content" style="overflow-x: scroll;">
+                        <table class="table table-bordered white-bg">
+                            <thead style="background-color: #cfe2f3;">
+                                <tr>
+                                    <th>Statut</th>
+                                    <th style="width: 150px;" class="text-right">Nombre d'Œufs</th>
+                                </tr>
+                            </thead>
+                            <tbody>     
+                                {% for item in eclosionStatus %}
+                                    <tr class="clickable-td">    
+                                        <td>
+                                            {% if item.label == 'Poussins' %}
+                                                <span class="badge bg-success p-2">🐣 {{ item.label }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger p-2">🥚 {{ item.label }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-right font-weight-bold">
+                                            {{ item.value|number_format(0, '.', ' ') }}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="2" class="text-center text-muted">Aucune donnée disponible</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>            
+    </div>
+    <div class="container-fluid">
+        {# Table 3: Éclosions du Jour #}
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5>📅 Éclosions du Jour</h5>
+                        <div class="ibox-tools">
+                            <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                        </div>
+                    </div>
+                    <div class="ibox-content" style="overflow-x: scroll;">
+                        <table class="table table-bordered white-bg">
+                            <thead style="background-color: #cfe2f3;">
+                                <tr>
+                                    <th>Lot / Bande</th>
+                                    <th>Provenance</th>
+                                    <th style="width: 150px;" class="text-right">Quantité</th>
+                                </tr>
+                            </thead>
+                            <tbody>     
+                                {% for item in eclosionsDuJour %}
+                                    <tr class="clickable-td">    
+                                        <td><code>{{ item.code_bande }}</code></td>
+                                        <td>{{ item.ferme_nom }}</td>
+                                        <td class="text-right text-navy font-weight-bold">
+                                            {{ item.quantite|number_format(0, '.', ' ') }}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted p-4">Pas d'éclosions prévues ou saisies pour aujourd'hui</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block bloc_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.clickable-td').forEach(row => {
+            row.addEventListener('click', function() {
+                document.querySelectorAll('.clickable-td').forEach(el => el.classList.remove('highlight-selected'));
+                this.classList.add('highlight-selected');
+            });
+        });
+    });
+</script>
+{% endblock %}

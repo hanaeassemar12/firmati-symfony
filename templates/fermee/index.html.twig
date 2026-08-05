@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ferme {% endblock %}
+
+{% block body %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nom</th>
+                <th>Adresse</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for fermee in fermes %}
+            <tr>
+                <td>{{ fermee.id }}</td>
+                <td>{{ fermee.nom }}</td>
+                <td>{{ fermee.adresse }}</td>
+                <td>
+                    <a href="{{ path('app_fermee_show', {'id': fermee.id}) }}">show</a>
+                    <a href="{{ path('app_fermee_edit', {'id': fermee.id}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="5">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_fermee_new') }}">Create new</a>
+{% endblock %}

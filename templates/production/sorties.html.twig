@@ -1,0 +1,150 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sorties des Œufs (Vente & Consommation){% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5><i class="fas fa-sign-out-alt"></i> Nouvelle Sortie (Hors OAC)</h5>
+                </div>
+                <div class="ibox-content">
+                    <form action="{{ path('app_production_sorties_save') }}" method="POST">
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Date de sortie :</label>
+                            <input type="date" name="date_sortie" class="form-control" value="{{ "now"|date("Y-m-d") }}" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Catégorie d'œufs :</label>
+                            <select name="categorie_id" class="form-control" required>
+                                <option value="">-- Choisir la catégorie --</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}">{{ cat.categorie }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Quantité :</label>
+                            <input type="number" name="quantite" class="form-control" required>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">Type de sortie :</label>
+                            <select name="type_sortie" id="type_sortie" class="form-control" required>
+                                <option value="Vente">Vente (Commercialisation)</option>
+                                <option value="Consommation">Consommation Interne / Don</option>
+                            </select>
+                        </div>
+                        <!-- Section Vente -->
+                        <div id="section_vente" class="p-3 mb-3 bg-light border">
+                            <div class="form-group mb-2">
+                                <label>Client :</label>
+                                <select name="client_id" id="client_select" class="form-control">
+                                    <option value="">-- Choisir un client --</option>
+                                    {% for c in clients %}
+                                        <option value="{{ c.id }}">{{ c.rs }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Prix Unitaire (DH) :</label>
+                                <input type="number" step="0.01" name="prix_unitaire" class="form-control">
+                            </div>
+                        </div>
+                        <!-- Section Consommation -->
+                        <div id="section_consommation" class="p-3 mb-3 bg-light border" style="display:none;">
+                            <div class="form-group">
+                                <label>Qui a consommé ? (Nom / Personnel) :</label>
+                                <input type="text" name="consommateur" class="form-control" placeholder="Ex: Personnel ferme, Direction...">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fa fa-save"></i> Enregistrer la sortie
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <!-- Tableau d'historique -->
+        <div class="col-lg-8">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5><i class="fas fa-history"></i> Historique des Sorties</h5>
+                </div>
+                <div class="ibox-content">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped text-center">
+                            <thead style="background-color:#cfe2f3;">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Catégorie</th>
+                                    <th>Quantité</th>
+                                    <th>Type</th>
+                                    <th>Destination (Client/Pers.)</th>
+                                    <th>Total (DH)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in sorties %}
+                                    <tr>
+                                        <td>{{ s.date_sortie|date('Y-m-d') }}</td>
+                                        <td class="font-weight-bold">{{ s.cat_nom }}</td>
+                                        <td>{{ s.quantite|number_format(0,'.',' ') }}</td>
+                                        <td>
+                                            {% if s.type_sortie == 'Vente' %}
+                                                <span class="label label-success">Vente</span>
+                                            {% else %}
+                                                <span class="label label-warning">Consommation</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-left">
+                                            {% if s.type_sortie == 'Vente' %}
+                                                <i class="fas fa-user-tie text-muted"></i> {{ s.client_nom|default('N/A') }}
+                                            {% else %}
+                                                <i class="fas fa-utensils text-muted"></i> {{ s.consommateur|default('N/A') }}
+                                            {% endif %}
+                                        </td>
+                                        <td class="font-weight-bold">
+                                            {% if s.type_sortie == 'Vente' %}
+                                                {{ s.total|number_format(2,'.',' ') }} DH
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6">Aucune sortie enregistrée pour le moment.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // JS Logic to toggle between Vente & Consommation fields
+    document.getElementById('type_sortie').addEventListener('change', function() {
+        var isVente = (this.value === 'Vente');
+        var secVente = document.getElementById('section_vente');
+        var secConso = document.getElementById('section_consommation');    
+        if(isVente) {
+            secVente.style.display = 'block';
+            secConso.style.display = 'none';
+            // Enable/Disable required attributes
+            document.querySelector('#section_vente select').required = true;
+            document.querySelector('#section_consommation input').required = false;
+        } else {
+            secVente.style.display = 'none';
+            secConso.style.display = 'block';  
+            document.querySelector('#section_vente select').required = false;
+            document.querySelector('#section_consommation input').required = true;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord Éclosions{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Résultats d'Éclosion</h1>
+            <a href="{{ path('app_eclosion_new') }}" class="btn btn-success">Nouvelle Éclosion</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover shadow-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Lot #</th>
+                        <th>Ferme</th>
+                        <th>Date</th>
+                        <th>Œufs Mis</th>
+                        <th>Réussis</th>
+                        <th>Taux %</th>
+                        <th>Pertes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for eclosion in eclosions %}
+                    {# Accès via les clés du tableau SQL (attention aux noms de colonnes réels) #}
+                    {% set total_mis = eclosion.quantite_mise %}
+                    {% set reussis = eclosion.poussins_reussis %}
+                    {# Sécurité pour éviter la division par zéro #}
+                    {% set taux = total_mis > 0 ? (reussis / total_mis) * 100 : 0 %}
+                    
+                    <tr>
+                        {# On utilise les alias créés dans la requête SQL du contrôleur #}
+                        <td><strong>#{{ eclosion.lot_incubation_id }}</strong></td>
+                        <td>{{ eclosion.nom_ferme }}</td>
+                        <td>{{ eclosion.date_eclosion|date('d/m/Y') }}</td>
+                        <td>{{ total_mis }}</td>
+                        <td class="text-primary"><strong>{{ reussis }}</strong></td>
+                        <td>
+                            <span class="badge {{ taux > 85 ? 'bg-success' : 'bg-warning' }}">
+                                {{ taux|number_format(2) }} %
+                            </span>
+                        </td>
+                        <td class="text-danger">
+                            {# Somme directe des colonnes SQL #}
+                            {{ eclosion.oeufs_clairs + eclosion.morts_embryonnaire }}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center">Aucun résultat d'éclosion enregistré.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

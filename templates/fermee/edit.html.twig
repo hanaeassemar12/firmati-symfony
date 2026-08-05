@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Ferme{% endblock %}
+
+{% block body %}
+    <h1>Edit Ferme</h1>
+
+    {{ include('fermee/_form.html.twig', {'button_label': 'Update'}) }}
+
+    <a href="{{ path('app_fermee_index') }}">back to list</a>
+
+    {{ include('fermee/_delete_form.html.twig') }}
+{% endblock %}

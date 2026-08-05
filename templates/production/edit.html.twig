@@ -1,0 +1,232 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier Production{% endblock %}
+
+{% block stylesheets %}
+<style>
+    .text-right { text-align: right; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+
+    .font-weight-bold {
+        font-weight: bold;
+    }
+    .text-navy {
+        color: #1ab394;
+    }
+    .border-left-warning {
+        border-left: 4px solid #f6c23e !important;
+    }
+    .border-left-danger {
+        border-left: 4px solid #e74a3b !important;
+    }
+    .border-left-success {
+        border-left: 4px solid #1cc88a !important;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>
+                        <i class="fas fa-edit"></i>
+                        Modifier la production du {{ production.date }}
+                    </h5>
+                    <div class="ibox-tools">
+                        <a href="{{ path('app_production_list') }}"
+                           class="btn btn-xs btn-default">
+                            Retour
+                        </a>
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                   <form action="{{ path('app_production_update', {'id': production.id}) }}" method="POST">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold">Ferme :</label>
+                                <select name="ferme_id"
+                                        id="ferme_select"
+                                        class="form-control"
+                                        required>
+                                    {% for ferme in fermes %}
+                                        <option value="{{ ferme.id }}"
+                                            {{ production.ferme_dest_id == ferme.id ? 'selected' : '' }}>
+                                            {{ ferme.nom }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold text-dark">
+                                    Bande (Active) :
+                                </label>
+                                <select name="affaire_id"
+                                        id="bande_select"
+                                        class="form-control"
+                                        required>
+                                    <option value="">
+                                        -- Choisir la bande --
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold">
+                                    Bâtiment :
+                                </label>
+                                <input type="text"
+                                       name="batiment_text"
+                                       class="form-control"
+                                       value="{{ production.n_bande_manuelle }}"
+                                       placeholder="Ex: 1"
+                                       required>
+                                <small class="text-muted">
+                                    Modifiez le numéro du bâtiment manuel.
+                                </small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold">
+                                    Initial Femelles :
+                                </label>
+                                <input type="number" name="nb_femelles_initial" class="form-control" value="{{ production.nb_femelles_initial }}">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold">
+                                    Initial Mâles :
+                                </label>
+                                <input type="number"name="nb_males_initial" class="form-control" value="{{ production.nb_males_initial }}">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="font-weight-bold">
+                                    Date :
+                                </label>
+                                <input type="date" name="date" class="form-control" value="{{ production.date }}" required>
+                            </div>
+                        </div>
+                        <hr>
+                        <h5 class="text-secondary">
+                            <i class="fas fa-skull-crossbones mr-2"></i>
+                            Mortalité
+                        </h5>
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <label>Morts Femelles :</label>
+                                <input type="number" name="morts_femelles" class="form-control border-left-danger" value="{{ production.morts_femelles }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label>Morts Mâles :</label>
+                                <input type="number" name="morts_males" class="form-control border-left-danger" value="{{ production.morts_males }}">
+                            </div>
+                        </div>
+                        <hr>
+                        <h5 class="text-secondary">
+                            <i class="fas fa-egg mr-2"></i>
+                            Production par catégorie
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-2">
+                                <label class="text-success font-weight-bold">
+                                    OAC (Couveux) :
+                                </label>
+                                <input type="number" name="quantites[5]" class="form-control border-left-success" value="{{ qtys[5] ?? 0 }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="text-primary font-weight-bold">% OAC :</label>
+                                <input type="number" step="0.01" name="pourcentage_oac" class="form-control border-left-primary" value="{{ production.pourcentage_oac|default(0) }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Œufs Sales :</label>
+                                <input type="number" name="quantites[1]" class="form-control" value="{{ qtys[1] ?? 0 }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Œufs Cassés :</label>
+                                <input type="number" name="quantites[2]" class="form-control" value="{{ qtys[2] ?? 0 }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Double Jaune :</label>
+                                <input type="number"  name="quantites[3]" class="form-control" value="{{ qtys[3] ?? 0 }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label>Blanche :</label>
+                                <input type="number" name="quantites[6]" class="form-control" value="{{ qtys[6] ?? 0 }}">
+                            </div>
+                        </div>
+                        <hr>
+                        <h5 class="text-secondary">
+                            <i class="fas fa-random mr-2"></i>
+                            Destination des Œufs non incubables
+                        </h5>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label>Vendus :</label>
+                                <input type="number" name="destination[vendu]" class="form-control" value="{{ production.qte_vendus ?? 0 }}" min="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label>Consommés :</label>
+                                <input type="number" name="destination[consomme]" class="form-control" value="{{ production.qte_consommes ?? 0 }}" min="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label>Déchets / Poubelle :</label>
+                                <input type="number" name="destination[dechet]" class="form-control" value="{{ production.qte_dechets ?? 0 }}" min="0">
+                            </div>
+                        </div>
+                        <div class="mt-4 text-right">
+                            <button type="submit"
+                                    class="btn btn-warning px-5 shadow font-weight-bold">
+                                <i class="fas fa-save mr-2"></i>
+                                Enregistrer les modifications
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    const fermeSelect = document.getElementById('ferme_select');
+    const bandeSelect = document.getElementById('bande_select');
+
+    const bandesActives = {{ bandesActives|json_encode|raw }};
+    const currentAffaireId = {{ production.affaire_id|default('null') }};
+
+    function updateSuggestions() {
+        const selectedFermeId = parseInt(fermeSelect.value);
+        bandeSelect.innerHTML =
+            '<option value="">-- Choisir la bande --</option>';
+        if (selectedFermeId) {
+            const filtered = bandesActives.filter(
+                b => parseInt(b.ferme_id) === selectedFermeId
+            );
+            filtered.forEach(b => {
+                const option = document.createElement('option');
+                option.value = b.id;
+                option.innerText = b.code_bande;
+                if (b.id === currentAffaireId) {
+                    option.selected = true;
+                }
+
+                bandeSelect.appendChild(option);
+            });
+
+        }
+    }
+    updateSuggestions();
+    fermeSelect.addEventListener('change', function() {
+        updateSuggestions();
+    });
+
+});
+</script>
+
+{% endblock %}

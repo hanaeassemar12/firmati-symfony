@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Saisie d'Éclosion{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+        <h1>Saisir les résultats d'éclosion</h1>
+        <div class="card shadow-sm p-4 mt-3">
+            {{ form_start(form) }}
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        {{ form_row(form.lot_incubation) }}
+                        <small class="text-muted">Sélectionnez le lot de la Société 3 qui vient de terminer son cycle.</small>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        {{ form_row(form.date_eclosion) }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        {{ form_row(form.poussins_reussis) }}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        {{ form_row(form.oeufs_clairs) }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        {{ form_row(form.morts_embryonnaires) }}
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button class="btn btn-primary">Valider les résultats</button>
+                    <a href="{{ path('app_eclosion_index') }}" class="btn btn-secondary">Retour à la liste</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

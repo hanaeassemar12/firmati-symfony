@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container mt-4">
+    <h3 class="mb-3 fw-bold text-secondary">
+        Détails Frais - {{ month }}/{{ year }}
+    </h3>
+
+    <table class="table table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Date</th>
+                <th>Compte</th>
+                <th>Montant</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set total = 0 %}
+            {% for row in items %}
+                {% set total = total + row.montant %}
+                <tr>
+                    <td>{{ row.date|date('d/m/Y') }}</td>
+                    <td>{{ row.compte }}</td>
+                    <td class="fw-bold text-danger">
+                        {{ row.montant|number_format(2, '.', ' ') }}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted">
+                        Aucun frais pour ce mois
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        {% if items|length > 0 %}
+        <tfoot class="table-dark">
+            <tr>
+                <td colspan="2" class="text-end fw-bold">TOTAL</td>
+                <td class="fw-bold">{{ total|number_format(2, '.', ' ') }}</td>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+
+    <a href="{{ path('app_busoverview', {year: year, month: month}) }}" 
+       class="btn btn-secondary mt-3">
+        Retour
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container mt-4">
+    <h3 class="mb-3 text-uppercase fw-bold text-secondary">
+        Détails {{ type|capitalize }} - {{ month }}/{{ year }}
+    </h3>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover mt-3">
+            <thead class="table-dark">
+                <tr>
+                    <th>Date</th>
+                    <th>Ferme</th>
+                    <th>Affaire</th>
+                    <th>client</th>
+                    <th>Description</th>
+                    <th>Quantité</th>
+                    <th>P.U</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set totalMois = 0 %}
+                {% for row in items %}
+                    {% set totalMois = totalMois + (row.quantite * row.prixunitaire) %}
+                    <tr>
+                        <td>{{ row.date|date('d/m/Y') }}</td>
+                        <td>{{ row.ferme ?? '-' }}</td>
+                        <td>{{ row.affaire ?? '-' }}</td>
+                        <td>{{ row.client ?? '-' }}</td>
+                        <td>{{ row.description ?? '-' }}</td>
+                        <td>{{ row.quantite }}</td>
+                        <td>{{ row.prixunitaire|number_format(2, '.', ' ') }}</td>
+                        <td class="fw-bold {{ type == 'depense' or type in ['frais_administratifs','frais_personnel','frais_generaux','gasoil','banque','cnss'] ? 'text-danger' : 'text-primary' }}">
+                            {{ (row.quantite * row.prixunitaire)|number_format(2, '.', ' ') }}
+                        </td>
+
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">Aucune donnée pour ce mois</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            {% if items|length > 0 %}
+           <tfoot class="table-dark">
+                <tr>
+                    <td colspan="7" class="text-end fw-bold">TOTAL MOIS</td>
+                    <td class="fw-bold {{ type == 'depense' ? 'text-danger' : 'text-primary' }}">
+                        {{ totalMois|number_format(2, '.', ' ') }}
+                    </td>
+                </tr>
+            </tfoot>
+            {% endif %}
+        </table>
+    </div>
+    <a href="{{ path('app_busoverview', {year: year, month: month}) }}" class="btn btn-secondary mt-3">
+        Retour
+    </a>
+</div>
+{% endblock %}

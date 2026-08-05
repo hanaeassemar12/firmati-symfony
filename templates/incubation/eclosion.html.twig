@@ -1,0 +1,191 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Saisie Éclosion{% endblock %}
+
+{% block stylesheets %}
+<style>
+    .font-weight-bold { font-weight:bold; }
+    .text-right { text-align:right; }
+    .text-left { text-align:left; }
+    .text-center { text-align:center; }
+    .total-badge { font-size: 15px; padding: 5px 10px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title">
+                    <h5>
+                        Résultats de l'Éclosion - Lot #{{ inc.id }} (Total Incubé : <span id="totalIncube" class="text-primary">{{ inc.quantite }}</span> œufs)
+                    </h5>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                    <form method="POST" id="formEclosion">
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="font-weight-bold text-primary">
+                                    Poussins (Réussis) :
+                                </label>
+                                <input type="number" name="poussins" id="poussins" class="form-control calc-input" value="{{ inc.poussins|default(0) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="font-weight-bold text-danger">
+                                    Déchet :
+                                </label>
+                                <input type="number" name="dechet" id="dechet" class="form-control calc-input" value="{{ inc.dechet|default(0) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="font-weight-bold text-warning">
+                                    Œufs Clairs :
+                                </label>
+                                <input type="number" name="oeufs_clairs" id="oeufs_clairs" class="form-control calc-input" value="{{ inc.oeufs_clairs|default(0) }}" required>
+                            </div>
+                        </div>
+                        <div id="alertSum" class="alert alert-danger" style="display: none;">
+                            <i class="fa fa-exclamation-triangle"></i> Attention : La somme des poussins, déchet et œufs clairs (<span id="sommeSaisie">0</span>) ne correspond pas au total incubé (<span id="totalAttendu">{{ inc.quantite }}</span>) !
+                        </div>
+                        <hr>
+                        <h5 class="text-dark font-weight-bold mb-3">
+                            <i class="fa fa-users mr-2"></i>
+                            Distribution (Mise en place par client)
+                        </h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm white-bg" id="tableVentes">
+                                <thead style="background-color:#cfe2f3;">
+                                    <tr class="text-center">
+                                        <th style="width:40%;">Client</th>
+                                        <th style="width:20%;">Effectif (Vendu)</th>
+                                        <th style="width:15%;">Prix (DH)</th>
+                                        <th style="width:20%;">Total</th>
+                                        <th style="width:5%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="containerVentes">
+                                    {% if ventes is not empty %}
+                                        {% for v in ventes %}
+                                            <tr class="ligne-vente">
+                                                <td>
+                                                    <select name="ventes[{{ loop.index0 }}][client_id]" class="form-control form-control-sm">
+                                                        <option value="">-- Choisir le client --</option>
+                                                        {% for c in clients %}
+                                                            <option value="{{ c.id }}" {{ c.id == v.client_id ? 'selected' : '' }}>{{ c.rs }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" name="ventes[{{ loop.index0 }}][quantite]" class="form-control form-control-sm input-qty" value="{{ v.quantite }}">
+                                                </td>
+                                                <td>
+                                                    <input type="number" step="0.01" name="ventes[{{ loop.index0 }}][prix]" class="form-control form-control-sm input-prix" value="{{ v.prix_unitaire }}">
+                                                </td>
+                                                <td class="row-total font-weight-bold text-center pt-2">
+                                                    {{ v.total_ligne|number_format(2, '.', '') }} DH
+                                                </td>
+                                                <td class="text-center">
+                                                    <button type="button" class="btn btn-link text-danger btn-remove"><i class="fa fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr class="ligne-vente">
+                                            <td>
+                                                <select name="ventes[0][client_id]" class="form-control form-control-sm">
+                                                    <option value="">-- Choisir le client --</option>
+                                                    {% for c in clients %}
+                                                        <option value="{{ c.id }}">{{ c.rs }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="number" name="ventes[0][quantite]" class="form-control form-control-sm input-qty">
+                                            </td>
+                                            <td>
+                                                <input type="number" step="0.01" name="ventes[0][prix]" class="form-control form-control-sm input-prix">
+                                            </td>
+                                            <td class="row-total font-weight-bold text-center pt-2">0.00 DH</td>
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-link text-danger btn-remove"><i class="fa fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm mb-4" id="btnAddClient">
+                            <i class="fa fa-plus-circle mr-1"></i> Ajouter un autre client Repro
+                        </button>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <a href="{{ path('app_incubation_list') }}" class="btn btn-default">Annuler</a>
+                                <button type="submit" class="btn btn-success pull-right"><i class="fa fa-save"></i> Enregistrer tout le lot</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let clientIdx = {{ ventes is not empty ? ventes|length : 1 }};
+
+document.getElementById('btnAddClient').addEventListener('click', function() {
+    let container = document.getElementById('containerVentes');
+    let firstRow = container.querySelector('.ligne-vente');
+    let newRow = firstRow.cloneNode(true);
+    newRow.querySelectorAll('input').forEach(i => i.value = '');
+    newRow.querySelector('select').name = `ventes[${clientIdx}][client_id]`;
+    newRow.querySelector('select').value = '';
+    newRow.querySelector('.input-qty').name = `ventes[${clientIdx}][quantite]`;
+    newRow.querySelector('.input-prix').name = `ventes[${clientIdx}][prix]`;
+    newRow.querySelector('.row-total').innerText = '0.00 DH';
+    container.appendChild(newRow);
+    clientIdx++;
+});
+
+document.addEventListener('input', function(e) {
+    if (e.target.classList.contains('input-qty') || e.target.classList.contains('input-prix')) {
+        let row = e.target.closest('tr');
+        let qty = parseFloat(row.querySelector('.input-qty').value) || 0;
+        let prix = parseFloat(row.querySelector('.input-prix').value) || 0;
+        row.querySelector('.row-total').innerText = (qty * prix).toFixed(2) + ' DH';
+    }
+    
+    if (e.target.classList.contains('calc-input')) {
+        let poussins = parseFloat(document.getElementById('poussins').value) || 0;
+        let dechet = parseFloat(document.getElementById('dechet').value) || 0;
+        let oeufsClairs = parseFloat(document.getElementById('oeufs_clairs').value) || 0;
+        let somme = poussins + dechet + oeufsClairs;
+        let totalIncube = parseFloat(document.getElementById('totalIncube').innerText) || 0;
+        
+        document.getElementById('sommeSaisie').innerText = somme;
+        let alertBox = document.getElementById('alertSum');
+        if (somme !== totalIncube) {
+            alertBox.style.display = 'block';
+        } else {
+            alertBox.style.display = 'none';
+        }
+    }
+});
+
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.btn-remove')) {
+        let rows = document.querySelectorAll('.ligne-vente');
+        if (rows.length > 1) {
+            e.target.closest('.ligne-vente').remove();
+        } else {
+            alert("Il faut au moins un client pour la distribution.");
+        }
+    }
+});
+</script>
+{% endblock %}

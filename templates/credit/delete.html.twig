@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Supprimer le dossier de crédit{% endblock %}
+
+{% block body %}
+<style>
+    /* Ce style force le contenu à prendre toute la hauteur et à centrer la carte */
+    .flex-center-container {
+        display: flex;
+        align-items: center;     /* Centrage vertical */
+        justify-content: center;    /* Centrage horizontal */
+        min-height: 80vh;           /* Hauteur minimale pour voir le centrage */
+    }
+    
+    .confirm-card {
+        width: 100%;
+        max-width: 500px;           /* Largeur max de la carte de confirmation */
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+</style>
+
+<div class="wrapper wrapper-content animated fadeInDown">
+    <div class="flex-center-container">
+        <div class="confirm-card">
+            <div class="ibox m-b-none">
+                <div class="ibox-title" style="background-color: #ed5565 !important; color: white !important; border: none;">
+                    <h3 class="mb-0"><i class="fa fa-warning"></i> Confirmation de suppression</h3>
+                </div>
+                <div class="ibox-content">
+                    <div class="text-center m-b-md">
+                        <i class="fa fa-trash-o fa-4x text-danger"></i>
+                    </div>
+                    
+                    <p class="text-center">Êtes-vous sûr de vouloir supprimer ce dossier de crédit ainsi que tout son échéancier ?</p>
+                    
+                    <table class="table table-striped m-t-md">
+                        <tr>
+                            <td><strong>Nom du dossier :</strong></td>
+                            <td>{{ credit.nom_credit }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Date du contrat :</strong></td>
+                            <td>{{ credit.date_contrat|date('d/m/Y') }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Montant Total TTC :</strong></td>
+                            <td class="text-danger font-bold">{{ credit.montant_total|number_format(2, ',', ' ') }} DH</td>
+                        </tr>
+                    </table>
+                    
+                    <div class="alert alert-warning text-small">
+                        <i class="fa fa-exclamation-triangle"></i> 
+                        Cette action est définitive et supprimera toutes les échéances associées.
+                    </div>
+
+                    <div class="hr-line-dashed"></div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        {# Redirection vers la liste des crédits #}
+                        <a href="{{ path('credit_config_list') }}" class="btn btn-white">
+                            Annuler
+                        </a>
+                        
+                        {# Soumission vers la route de suppression du crédit #}
+                    
+                        <form method="POST" action="{{ path('credit_delete', {'id': id}) }}">
+                            <button type="submit" class="btn btn-danger">
+                                Confirmer la suppression
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

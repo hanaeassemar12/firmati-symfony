@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste des Lots d'Incubation{% endblock %}
+
+{% block body %}
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Suivi des Lots d'Incubation</h1>
+            <a href="{{ path('app_lot_incubation_new') }}" class="btn btn-primary">Nouvelle Mise en Couveuse</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover shadow-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID Lot</th>
+                        <th>Code Lot</th>
+                        <th>Ferme d'origine</th>
+                        <th>Date de placement</th>
+                        <th>Quantité (Œufs)</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for lot in lot_incubations %}
+                    <tr>
+                        <td><strong>#{{ lot.id }}</strong></td>
+                        <td>{{ lot.code_lot }}</td>
+                        <td><span class="badge bg-info text-dark">{{ lot.nom_ferme }}</span></td>
+                        <td>{{ lot.date_placement|date('d/m/Y') }}</td>
+                        <td>{{ lot.quantite_mise }}</td>
+                        <td>
+                            <a href="{{ path('app_lot_incubation_edit', {'id': lot.id}) }}" class="btn btn-sm btn-warning">Modifier</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center">Aucun lot enregistré pour le moment.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

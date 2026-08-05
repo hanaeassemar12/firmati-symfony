@@ -1,0 +1,203 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Suivi et Tri des Œufs (Couvoir){% endblock %}
+
+{% block stylesheets %}
+<style>
+    .header-avant { background-color: #cfe2f3 !important; color: #000 !important; font-weight: bold; }
+    .header-apres { background-color: #fce5cd !important; color: #000 !important; font-weight: bold; }
+    .header-conso { background-color: #d9ead3 !important; color: #000 !important; font-weight: bold; }
+    .header-dechets { background-color: #f4cccc !important; color: #000 !important; font-weight: bold; }
+    .diff-col { background-color: #f3f3f3 !important; font-weight: bold; }
+    .text-negative { color: #dc3545 !important; font-weight: bold; }
+    .text-positive { color: #198754 !important; font-weight: bold; }
+    .align-middle { vertical-align: middle !important; text-align: center; }
+    .margin-bottom-sm { margin-bottom: 10px; }
+    .margin-top-sm { margin-top: 10px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="wrapper wrapper-content animated fadeInRight">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+                <div class="ibox-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h5><i class="fa fa-exchange-alt"></i> Suivi, Triage & Déchets (Couvoir)</h5>
+                    <div>
+                        <a href="{{ path('app_production_list') }}" class="btn btn-default btn-sm">
+                            <i class="fa fa-arrow-left"></i> Retour à la Production
+                        </a>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-center table-hover">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="align-middle header-avant">Dates</th>
+                                    <th colspan="5" class="header-avant text-center">Avant le Tri (Ferme)</th>
+                                    <th rowspan="2" class="align-middle header-conso">Conso</th>
+                                    <th colspan="5" class="header-apres text-center">Après le Tri (Usine)</th>
+                                    <th colspan="5" class="header-apres text-center">Écart (Différence)</th>
+                                    <th colspan="2" class="header-dechets text-center">Pertes</th>
+                                    <th rowspan="2" class="align-middle header-avant">Ferme</th>
+                                    <th rowspan="2" class="align-middle header-avant" width="200">Remarques</th>
+                                    <th rowspan="2" class="align-middle" width="80">Actions</th>
+                                </tr>
+                                <tr>
+                                    <th class="header-avant">OAC</th>
+                                    <th class="header-avant">OC</th>
+                                    <th class="header-avant">OS</th>
+                                    <th class="header-avant">DJ</th>
+                                    <th class="header-avant">Blanc</th>                                   
+                                    <th class="header-apres">OAC</th>
+                                    <th class="header-apres">OC</th>
+                                    <th class="header-apres">OS</th>
+                                    <th class="header-apres">DJ</th>
+                                    <th class="header-apres">Blanc</th>                                   
+                                    <th class="header-apres">Écart OAC</th>
+                                    <th class="header-apres">Écart OC</th>
+                                    <th class="header-apres">Écart OS</th>
+                                    <th class="header-apres">Écart DJ</th>
+                                    <th class="header-apres">Écart Blanc</th>
+                                    <th class="header-dechets">Déchets</th>
+                                    <th class="header-dechets">Poubelle</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in triageData %}
+                                    <tr>
+                                        <td class="align-middle font-weight-bold">{{ row.date|date('d/m/Y') }}</td>                                        
+                                        <td class="align-middle">{{ row.avant_oac|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle">{{ row.avant_oc|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle">{{ row.avant_os|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle">{{ row.avant_dj|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle">{{ row.avant_blanc|number_format(0,'.',' ') }}</td>                                        
+                                        <td class="align-middle header-conso">{{ row.conso|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle font-weight-bold">{{ row.apres_oac|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle font-weight-bold">{{ row.apres_oc|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle font-weight-bold">{{ row.apres_os|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle font-weight-bold">{{ row.apres_dj|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle font-weight-bold">{{ row.apres_blanc|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle diff-col {{ row.diff_oac < 0 ? 'text-negative' : (row.diff_oac > 0 ? 'text-positive' : '') }}">{{ row.diff_oac > 0 ? '+' : '' }}{{ row.diff_oac }}</td>
+                                        <td class="align-middle diff-col {{ row.diff_oc < 0 ? 'text-negative' : (row.diff_oc > 0 ? 'text-positive' : '') }}">{{ row.diff_oc > 0 ? '+' : '' }}{{ row.diff_oc }}</td>
+                                        <td class="align-middle diff-col {{ row.diff_os < 0 ? 'text-negative' : (row.diff_os > 0 ? 'text-positive' : '') }}">{{ row.diff_os > 0 ? '+' : '' }}{{ row.diff_os }}</td>
+                                        <td class="align-middle diff-col {{ row.diff_dj < 0 ? 'text-negative' : (row.diff_dj > 0 ? 'text-positive' : '') }}">{{ row.diff_dj > 0 ? '+' : '' }}{{ row.diff_dj }}</td>
+                                        <td class="align-middle diff-col {{ row.diff_blanc < 0 ? 'text-negative' : (row.diff_blanc > 0 ? 'text-positive' : '') }}">{{ row.diff_blanc > 0 ? '+' : '' }}{{ row.diff_blanc }}</td>
+                                        <td class="align-middle text-danger">{{ row.dechets|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle text-danger">{{ row.poubelle|number_format(0,'.',' ') }}</td>
+                                        <td class="align-middle">{{ row.ferme_nom }}</td>
+                                        <td>{{ row.remarques }}</td>
+                                        <td class="align-middle">
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#triModal{{ row.prod_id }}">
+                                                <i class="fa fa-pencil"></i> Saisir
+                                            </button>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="20" class="text-muted">Aucune donnée trouvée pour l'année en cours.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr style="background-color: #f3f3f4; font-weight: bold;">
+                                    <td class="align-middle">TOTAL</td>
+                                    <td class="align-middle">{{ totaux.avant_oac|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.avant_oc|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.avant_os|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.avant_dj|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.avant_blanc|number_format(0,'.',' ') }}</td>                                   
+                                    <td class="align-middle header-conso">{{ totaux.conso|number_format(0,'.',' ') }}</td>                                   
+                                    <td class="align-middle">{{ totaux.apres_oac|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.apres_oc|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.apres_os|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.apres_dj|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle">{{ totaux.apres_blanc|number_format(0,'.',' ') }}</td>                   
+                                    <td class="align-middle diff-col {{ totaux.diff_oac < 0 ? 'text-negative' : '' }}">{{ totaux.diff_oac }}</td>
+                                    <td class="align-middle diff-col {{ totaux.diff_oc < 0 ? 'text-negative' : '' }}">{{ totaux.diff_oc }}</td>
+                                    <td class="align-middle diff-col {{ totaux.diff_os < 0 ? 'text-negative' : '' }}">{{ totaux.diff_os }}</td>
+                                    <td class="align-middle diff-col {{ totaux.diff_dj < 0 ? 'text-negative' : '' }}">{{ totaux.diff_dj }}</td>
+                                    <td class="align-middle diff-col {{ totaux.diff_blanc < 0 ? 'text-negative' : '' }}">{{ totaux.diff_blanc }}</td>                                    
+                                    <td class="align-middle text-danger">{{ totaux.dechets|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle text-danger">{{ totaux.poubelle|number_format(0,'.',' ') }}</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% for row in triageData %}
+<div class="modal fade" id="triModal{{ row.prod_id }}" tabindex="-1" aria-labelledby="triModalLabel{{ row.prod_id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="triModalLabel{{ row.prod_id }}">
+                    Saisir Triage - <small class="text-muted">Date : {{ row.date|date('d/m/Y') }} | Ferme: {{ row.ferme_nom }}</small>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <form action="{{ path('app_production_triage_save', {'prodId': row.prod_id}) }}" method="POST">
+                <div class="modal-body">
+                    <h5 class="text-navy" style="font-weight: bold; margin-bottom: 15px;">Après le Tri (Usine)</h5>
+                    <div class="row">
+                        <div class="col-md-4 margin-bottom-sm">
+                            <label>OAC</label>
+                            <input type="number" name="oac" class="form-control input-sm" value="{{ row.apres_oac }}">
+                        </div>
+                        <div class="col-md-4 margin-bottom-sm">
+                            <label>OC</label>
+                            <input type="number" name="oc" class="form-control input-sm" value="{{ row.apres_oc }}">
+                        </div>
+                        <div class="col-md-4 margin-bottom-sm">
+                            <label>OS</label>
+                            <input type="number" name="os" class="form-control input-sm" value="{{ row.apres_os }}">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 margin-bottom-sm">
+                            <label>DJ</label>
+                            <input type="number" name="dj" class="form-control input-sm" value="{{ row.apres_dj }}">
+                        </div>
+                        <div class="col-md-6 margin-bottom-sm">
+                            <label>Blanc</label>
+                            <input type="number" name="blanc" class="form-control input-sm" value="{{ row.apres_blanc }}">
+                        </div>
+                    </div>    
+                    <hr style="margin: 15px 0;">
+                    <h5 class="text-danger" style="font-weight: bold; margin-bottom: 15px;">Pertes</h5>
+                    <div class="row">
+                        <div class="col-md-6 margin-bottom-sm">
+                            <label>Déchets</label>
+                            <input type="number" name="dechets" class="form-control input-sm" value="{{ row.dechets }}">
+                        </div>
+                        <div class="col-md-6 margin-bottom-sm">
+                            <label>Poubelle</label>
+                            <input type="number" name="poubelle" class="form-control input-sm" value="{{ row.poubelle }}">
+                        </div>
+                    </div>
+                    <div class="row margin-top-sm">
+                        <div class="col-md-12">
+                            <label>Remarques :</label>
+                            <textarea name="remarques" class="form-control" rows="3">{{ row.remarques }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block bloc_js %}
+{% endblock %}

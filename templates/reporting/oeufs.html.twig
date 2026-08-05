@@ -1,0 +1,168 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Reporting Œufs{% endblock %}
+
+{% block stylesheets %}
+<style>
+.dashboard-card{
+    border-radius:15px;
+    color:white;
+    padding:25px;
+    box-shadow:0 5px 20px rgba(0,0,0,.15);
+    transition:.3s;
+}
+.dashboard-card:hover{
+    transform:translateY(-5px);
+}
+.bg-production{
+    background:linear-gradient(45deg,#4e73df,#224abe);
+}
+.bg-oac{
+    background:linear-gradient(45deg,#1cc88a,#13855c);
+}
+.bg-poussins{
+    background:linear-gradient(45deg,#36b9cc,#258391);
+}
+.bg-ca{
+    background:linear-gradient(45deg,#f6c23e,#dda20a);
+}
+</style>
+{% endblock %}
+
+{% block body %}
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-3">
+                <div class="dashboard-card bg-production">
+                <h5>Production Totale</h5>
+                <h2>{{ stats.total_production|number_format(0,'.',' ') }}</h2>
+            </div>
+        </div>
+        <div class="col-lg-3">
+        <div class="dashboard-card bg-oac">
+            <h5>OAC</h5>
+            <h2>{{ stats.total_oac|number_format(0,'.',' ') }}</h2>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="dashboard-card bg-poussins">
+            <h5>Poussins</h5>
+            <h2>{{ incubation.poussins|number_format(0,'.',' ') }}</h2>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="dashboard-card bg-ca">
+            <h5>CA Global</h5>
+            <h2>{{ ca.ca|number_format(2,'.',' ') }} DH</h2>
+        </div>
+    </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-lg-2">
+            <div class="ibox">
+                <div class="ibox-content text-center">
+                    <h3>{{ stats.oeufs_sales }}</h3>
+                    <p>Œufs Sales</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-2">
+            <div class="ibox">
+<div class="ibox-content text-center">
+<h3>{{ stats.oeufs_casses }}</h3>
+<p>Œufs Cassés</p>
+</div>
+</div>
+</div>
+<div class="col-lg-2">
+<div class="ibox">
+<div class="ibox-content text-center">
+<h3>{{ stats.double_jaune }}</h3>
+<p>Double Jaune</p>
+</div>
+</div>
+</div>
+<div class="col-lg-2">
+<div class="ibox">
+<div class="ibox-content text-center">
+<h3>{{ stats.oeufs_blancs }}</h3>
+<p>Œufs Blancs</p>
+</div>
+</div>
+</div>
+<div class="col-lg-2">
+<div class="ibox">
+<div class="ibox-content text-center">
+<h3>{{ stats.dechets }}</h3>
+<p>Déchets</p>
+</div>
+</div>
+</div>
+<div class="col-lg-2">
+<div class="ibox">
+<div class="ibox-content text-center">
+<h3>{{ stats.consommes }}</h3>
+<p>Consommés</p>
+</div>
+</div>
+</div>
+</div>
+{% set taux =
+    stats.total_oac > 0
+    ? (incubation.poussins / stats.total_oac) * 100
+    : 0
+%}
+<div class="ibox">
+<div class="ibox-content text-center">
+<h2 class="text-success">
+{{ taux|number_format(2) }} %
+</h2>
+<h4>Taux Global d'Éclosion</h4>
+</div>
+</div>
+</div>
+{% endblock %}
+<div class="row mt-4">
+    <div class="col-lg-12">
+        <div class="ibox">
+            <div class="ibox-title">
+                <h5>
+                    <i class="fa fa-building"></i>
+                    Production par Ferme
+                </h5>
+            </div>
+            <div class="ibox-content">
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>Ferme</th>
+                            <th>OAC</th>
+                            <th>Poussins</th>
+                            <th>Taux Éclosion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for f in fermes %}
+                        <tr>
+                            <td>{{ f.ferme }}</td>
+                            <td>
+                                {{ f.oac|number_format(0,'.',' ') }}
+                            </td>
+                            <td>
+                                {{ f.poussins|default(0)|number_format(0,'.',' ') }}
+                            </td>
+                            <td>
+                                {% if f.oac > 0 %}
+                                    {{ ((f.poussins / f.oac) * 100)|number_format(2) }} %
+                                {% else %}
+                                    0 %
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
