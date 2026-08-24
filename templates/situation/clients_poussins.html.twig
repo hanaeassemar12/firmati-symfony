@@ -1,0 +1,134 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+Situation Clients - Poussins
+{% endblock %}
+
+{% block stylesheets %} 
+<style> 
+    .table-excel th { background-color: #cfe2f3; text-align: center; vertical-align: middle !important; font-size: 13px; font-weight: bold;}
+    .table-excel td { text-align: center; vertical-align: middle !important; font-size: 13px;}
+    .table-excel tfoot td { background-color: #f8f9fa; font-weight: bold; font-size: 14px; }
+    .val-bold { font-weight: bold; }
+    .text-success-custom { color: #1c84c6; font-weight: bold; }
+    .text-danger-custom { color: #ed5565; font-weight: bold; }
+</style>
+{% endblock %}
+ 
+{% block body %}
+    <div class="container-fluid"> 
+        <div class="row mb-3">
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5><i class="fa fa-filter"></i> Filtrer la Situation</h5>
+                    </div>
+                    <div class="ibox-content">
+                        <form method="get" action="{{ path('app_situation_clients_poussins') }}" class="form-inline">
+                            <div class="row w-100">
+                                <div class="col-md-3 form-group mb-2">
+                                    <label class="mr-2">Client:</label>
+                                    <select name="client_id" class="form-control select2 w-100">
+                                        <option value="">-- Tous les clients --</option>
+                                        {% for c in clients %}
+                                            <option value="{{ c.id }}" {{ filters.client_id == c.id ? 'selected' : '' }}>{{ c.rs }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-2 form-group mb-2">
+                                    <label class="mr-2">Ferme:</label>
+                                    <select name="ferme_id" class="form-control w-100">
+                                        <option value="">-- Toutes --</option>
+                                        {% for f in fermes %}
+                                            <option value="{{ f.id }}" {{ filters.ferme_id == f.id ? 'selected' : '' }}>{{ f.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-2 form-group mb-2">
+                                    <label class="mr-2">Date Début:</label>
+                                    <input type="date" name="date_debut" value="{{ filters.date_debut }}" class="form-control w-100">
+                                </div>
+                                <div class="col-md-2 form-group mb-2">
+                                    <label class="mr-2">Date Fin:</label>
+                                    <input type="date" name="date_fin" value="{{ filters.date_fin }}" class="form-control w-100">
+                                </div>
+                                <div class="col-md-3 form-group mb-2 text-right" style="padding-top: 23px;">
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-search"></i> Filtrer</button>
+                                    <a href="{{ path('app_situation_clients_poussins') }}" class="btn btn-default btn-sm"><i class="fa fa-refresh"></i> Réinitialiser</a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5><i class="fa fa-users"></i> Situation des Clients : Poussins</h5>
+                    </div>
+                    <div class="ibox-content">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover table-excel">
+                                <thead>
+                                    <tr>
+                                        <th>Date Vente</th>
+                                        <th>Client</th>
+                                        <th>Quantité</th>
+                                        <th>Prix Unitaire</th>
+                                        <th>Montant Total</th>
+                                        <th>Montant Payé</th>
+                                        <th>Reste (Crédit)</th>
+                                        <th>État</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in clientsSituation %}
+                                        <tr>
+                                            <td>{{ item.date_vente }}</td>
+                                            <td class="val-bold" style="text-align: left;">{{ item.client_nom }}</td>
+                                            <td>{{ item.quantite|number_format(0, '.', ' ') }}</td>
+                                            <td>{{ item.prix_unitaire|number_format(2, '.', ' ') }} DH</td>
+                                            <td>{{ item.montant_total|number_format(2, '.', ' ') }} DH</td>
+                                            <td class="text-success-custom">{{ item.montant_paye|number_format(2, '.', ' ') }} DH</td>
+                                            <td class="text-danger-custom">{{ item.reste_a_payer|number_format(2, '.', ' ') }} DH</td>
+                                            <td>
+                                                {% if item.montant_paye >= item.montant_total %}
+                                                    <span class="badge badge-primary" style="background-color: #1c84c6;">Payé</span>
+                                                {% else %}
+                                                    <span class="badge badge-danger" style="background-color: #ed5565;">Impayé / Crédit</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <a href="{{ path('app_incubation_reglement', {id: item.incub_id}) }}" class="btn btn-xs btn-primary" title="Saisir Règlement">
+                                                    <i class="fa fa-money"></i> Règlement
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="9" class="text-center text-muted py-4">Aucune situation client trouvée.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                {% if clientsSituation|length > 0 %}
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="4" class="text-right font-weight-bold">TOTAUX :</td>
+                                            <td>{{ totals.montant|number_format(2, '.', ' ') }} DH</td>
+                                            <td class="text-success-custom">{{ totals.paye|number_format(2, '.', ' ') }} DH</td>
+                                            <td class="text-danger-custom">{{ totals.reste|number_format(2, '.', ' ') }} DH</td>
+                                            <td colspan="2"></td>
+                                        </tr>
+                                    </tfoot>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

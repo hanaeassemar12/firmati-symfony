@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+Stock des Œufs
+{% endblock %}
+
+{% block stylesheets %} 
+<style> 
+    .table-excel th { background-color: #cfe2f3; text-align: center; vertical-align: middle !important; font-size: 13px; font-weight: bold;}
+    .table-excel td { text-align: center; vertical-align: middle !important; font-size: 13px;}
+    .val-bold { font-weight: bold; }
+    .text-success-custom { color: #1c84c6; font-weight: bold; }
+    .text-danger-custom { color: #ed5565; font-weight: bold; }
+    .filter-card { background: #f8f9fa; border: 1px solid #e7eaec; padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+</style>
+{% endblock %}
+ 
+{% block body %}
+    <div class="container-fluid"> 
+        <div class="row mb-3">
+            <div class="col-lg-12">
+                <div class="ibox float-e-margins">
+                    <div class="ibox-title">
+                        <h5><i class="fa fa-cubes"></i> Récapitulatif : Stock des Œufs</h5>
+                    </div>
+                    <div class="ibox-content">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover table-excel">
+                                <thead>
+                                    <tr>
+                                        <th>Type d'œuf</th>
+                                        <th>Total Produit</th>
+                                        <th>Total Vendu</th>
+                                        <th>Total Incubé</th>
+                                        <th>Déchets</th>
+                                        <th>Stock Restant</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for stock in stocks %}
+                                        <tr>
+                                            <td class="val-bold" style="text-align: left;">{{ stock.type_oeuf }}</td>
+                                            <td>{{ stock.total_produit|default(0)|number_format(0, '.', ' ') }}</td>
+                                            <td class="text-success-custom">{{ stock.total_vendu|default(0)|number_format(0, '.', ' ') }}</td>
+                                            <td>{{ stock.total_incube|default(0)|number_format(0, '.', ' ') }}</td>
+                                            <td class="text-danger-custom">{{ stock.total_dechet|default(0)|number_format(0, '.', ' ') }}</td>
+                                            <td class="val-bold" style="background-color: #f0f6fc; font-size: 14px;">
+                                                {{ stock.stock_restant|default(0)|number_format(0, '.', ' ') }}
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">Aucun stock d'œufs trouvé.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

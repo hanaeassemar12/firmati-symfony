@@ -1,0 +1,288 @@
+<!--
+*
+*  FIRMATI.MA - GESTION DES FERMES D'ELEVAGE POULE
+*  version 1.0 - 11/2021
+*
+-->
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+		<title>FIRMATI.NET - Votre solution d'élevage</title>
+		<link rel="icon" type="image/png" href="{{ asset('images/logo-32.png') }}"/>
+
+		<link href="{{ asset('css/bootstrap.min.css') }}" rel="stylesheet">
+		<link href="{{ asset('font-awesome/css/font-awesome.css') }}" rel="stylesheet">
+		<link href="{{ asset('css/animate.css') }}" rel="stylesheet">
+		<link href="{{ asset('css/style.css') }}" rel="stylesheet">
+		<link href="{{ asset('css/plugins/toastr/toastr.min.css') }}" rel="stylesheet">
+
+		{% block bloc_css %}{% endblock %}
+	</head>
+
+	<body style="font-size:16px; font-weight:bold;">
+
+		<div id="wrapper">
+			<nav class="navbar-default navbar-static-side" role="navigation"  style="font-size:12px;">
+				<div class="sidebar-collapse">
+					<ul class="nav metismenu" id="side-menu">
+						<li class="nav-header">
+							<center>
+								<div class="dropdown profile-element">
+									<img alt="image" class="" src="{{ asset("images/logo-100.png") }}" style="margin-top: 10px; "/><br>
+								</div>
+							</center>
+							<div class="logo-element">
+								<a href="" data-toggle="tooltip" data-placement="top" title="Mon bureau">
+									<img alt="image" class="img-circle" src="{{ asset("images/logo-32.png") }}" style="margin-top: 10px; height: 40px; width: 40px;"/>
+								</a>
+							</div>
+						</li>
+						
+						<li {% if menuindex == 1 %} class="active" {% endif %}>
+							<a href="{{ path('app_dash') }}" data-toggle="tooltip" data-placement="top" title="Tableau de bord">
+								<i class="fa fa-tachometer tailleMenu"></i>
+								<span class="nav-label tailleMenu">Tableau de bord</span>
+							</a>
+						</li>
+						
+                    	{% if app.user.module02 %}
+							<li {% if menuindex in [2,3,24] %} class="active" {% endif %}>
+								<a href="#">
+									<i class="fa fa-calculator tailleMenu"></i>
+									<span class="nav-label tailleMenu">Gestion des dépenses</span>
+									<span class="fa arrow"></span>
+								</a>
+								<ul class="nav nav-second-level">
+									<li {% if menuindex == 2 %} class="active" {% endif %}>
+										<a href="{{ path('depense_list') }}">Edition des dépenses</a>
+									</li>
+									<li {% if menuindex == 3 %} class="active" {% endif %}>
+										<a href="{{ path('depense_regfour') }}">Réglement fournisseur</a>
+									</li>
+									<li {% if menuindex == 24 %} class="active" {% endif %}>
+										<a href="{{ path('depense_echfour') }}">Echéancier fournisseurs</a>
+									</li>
+								</ul>
+							</li>
+						{% endif %}
+                    
+                    	{% if app.user.module03 %}
+							<li {% if menuindex in [4,5,25] %} class="active" {% endif %}>
+								<a href="#">
+									<i class="fa fa-gavel tailleMenu"></i>
+									<span class="nav-label tailleMenu">Gestion des ventes</span>
+									<span class="fa arrow"></span>
+								</a>
+								<ul class="nav nav-second-level">
+									<li {% if menuindex == 4 %} class="active" {% endif %}>
+										<a href="{{ path('vente_list') }}">Edition des ventes</a>
+									</li>
+									<li {% if menuindex == 5 %} class="active" {% endif %}>
+										<a href="{{ path('vente_regclient') }}">Réglement client</a>
+									</li>
+									<li {% if menuindex == 25 %} class="active" {% endif %}>
+										<a href="{{ path('vente_echclient') }}">Echéancier clients</a>
+									</li>
+								</ul>
+							</li>
+						{% endif %}
+
+						
+						{% if app.user.module12 %}
+							<li {% if menuindex in [33,34,44,45,46,41,48,49,50,51] %} class="active" {% endif %}>
+								<a href="#">
+									<i class="fa fa-gavel tailleMenu"></i>
+									<span class="nav-label tailleMenu">Gestion des oeufs</span>
+									<span class="fa arrow"></span>
+								</a>
+								<ul class="nav nav-second-level">
+									<!-- 1. Production (List, Edit, Delete) -->
+									<li {% if menuindex == 33 %} class="active" {% endif %}>
+										<a href="{{ path('app_production_list') }}">Production des œufs[cite: 6]</a>
+									</li>
+									<li {% if menuindex == 44 %} class="active" {% endif %}>
+										<a href="{{ path('app_production_recap') }}">Récap. Production Journalière[cite: 6]</a>
+									</li>
+									<li {% if menuindex == 49 %} class="active" {% endif %}>
+										<a href="{{ path('vente_oeuf_index') }}">Ventes-œufs[cite: 6]</a>
+									</li>
+									<li {% if menuindex == 50 %} class="active" {% endif %}>
+										<a href="{{ path('app_production_sorties') }}">Sorties (Vente / Conso)[cite: 6]</a>
+									</li>
+
+									<!-- 2. Tri des Œufs (Triage) -->
+									<li {% if menuindex == 45 %} class="active" {% endif %}>
+										<a href="{{ path('app_production_triage') }}">Tri des Œufs[cite: 6]</a>
+									</li>
+
+									<!-- 3. Incubation / Éclosion (List, Add, Eclosion, Règlement) -->
+									<li {% if menuindex == 34 %} class="active" {% endif %}>
+										<a href="{{ path('app_incubation_list') }}">Incubation & Éclosion[cite: 5]</a>
+									</li>
+
+									<!-- 4. Situation client Poussin -->
+									<li {% if menuindex == 48 %} class="active" {% endif %}>
+										<a href="{{ path('app_situation_clients_poussins') }}">Situation client Poussin[cite: 8]</a>
+									</li>
+
+									<!-- 5. Stock des œufs -->
+									<li {% if menuindex == 51 %} class="active" {% endif %}>
+										<a href="{{ path('app_stock_oeufs') }}">Stock des œufs[cite: 9]</a>
+									</li>
+
+									<!-- 6. Réforme (Vente poulette - Index & New) -->
+									<li {% if menuindex == 46 %} class="active" {% endif %}>
+										<a href="{{ path('app_reforme_index') }}">Réforme (Vente poulette)[cite: 7]</a>
+									</li>
+
+									<!-- 7. Fumier (Index) -->
+									<li {% if menuindex == 41 %} class="active" {% endif %}>
+										<a href="{{ path('app_fumier_list') }}">Gestion Fumier[cite: 4]</a>
+									</li>
+								</ul>
+							</li>
+						{% endif %}
+                    
+                    	{% if app.user.module04 %}
+							<li {% if menuindex in [6,42] %} class="active" {% endif %}>
+								<a href="#">
+									<i class="fa fa-gavel tailleMenu"></i>
+									<span class="nav-label tailleMenu">Gestion des mortalités</span>
+									<span class="fa arrow"></span>
+								</a>
+								<ul class="nav nav-second-level">
+									<li {% if menuindex == 6 %} class="active" {% endif %}>
+										<a href="{{ path('divers_mort_list') }}">Edition des mortalités</a>
+									</li>	
+									<li {% if menuindex == 42 %} class="active" {% endif %}>
+										<a href="{{ path('divers_mort_recap') }}">Récapulatif mortalités</a>
+									</li>		
+								</ul>						
+							</li>
+						{% endif %}
+                    
+						{% if app.user.module06 %}
+							<li {% if menuindex == 7 %} class="active" {% endif %}>
+							 <a href="{{ path('app_frais_generaux') }}">
+                                 <i class="fa fa-inbox tailleMenu"></i>
+                                 <span class="nav-label tailleMenu">Gestion des frais généraux</span>
+                             </a>
+							</li>
+						{% endif %}
+
+						{% if app.user.module07 %}
+							<li {% if menuindex == 8 %} class="active" {% endif %}>
+								<a href="{{ path('divers_invest_list') }}">
+									<i class="fa fa-money tailleMenu"></i>
+									<span class="nav-label tailleMenu">Gestion des investissement</span>
+								</a>
+							</li>
+						{% endif %}
+
+                    	{% if app.user.module05 %}
+							<li {% if menuindex == 9 %} class="active" {% endif %}>
+								<a href="{{ path('divers_operation_list') }}">
+									<i class="fa fa-bank tailleMenu"></i>
+									<span class="nav-label tailleMenu">Gestion des opérations banquaires</span>
+								</a>
+							</li>
+						{% endif %}
+
+						{% if app.user.module09 %}	
+							<li {% if menuindex in [18,19,20,23,26,27,28] %} class="active" {% endif %}>
+								<a href="#" data-toggle="tooltip" data-placement="top" title="Administration">
+									<i class="fa fa-line-chart tailleMenu"></i>
+									<span class="nav-label tailleMenu">Rapports et Etats Statistiques</span>
+									<span class="fa arrow"></span>
+								</a>
+								<ul class="nav nav-second-level collapse">
+									{% if app.user.menu18S %}	
+										<li {% if menuindex == 18 %} class="active" {% endif %}>
+											<a href="{{ path('app_rapport_cashflow2') }}">Cash Flow</a>
+										</li>
+									{% endif %}
+									{% if app.user.menu23S %}
+										<li {% if menuindex == 23 %} class="active" {% endif %}>
+											<a href="{{ path('app_rapport_busoverview') }}">Business overview KPI</a>
+										</li>
+									{% endif %}
+									{% if app.user.menu19S %}
+										<li {% if menuindex == 19 %} class="active" {% endif %}>
+											<a href="{{ path('app_rapport_vente') }}">Rapport des ventes</a>
+										</li>
+									{% endif %}
+									{% if app.user.menu20S %}
+										<li {% if menuindex == 20 %} class="active" {% endif %}>
+											<a href="{{ path('app_rapport_depense') }}">Rapport des dépenses</a>
+										</li>
+									{% endif %}
+								</ul>
+							</li>
+						{% endif %}
+
+					</ul>
+				</div>
+			</nav>
+
+			<div id="page-wrapper" class="gray-bg dashbard-1">
+				<div class="row border-bottom">
+					<nav class="nav navbar-static-top" role="navigation" style="margin-bottom: 0">
+						<div class="navbar-header" style="margin-top:15px;">
+							<a class="navbar-minimalize minimalize-styl-2 btn btn-primary " href="#">
+								<i class="fa fa-bars"></i>
+							</a>
+							<div style="display: inline-block; margin-top: -5px; margin-left: 10px;">
+								<h2>
+									{% block title %}{% endblock %}
+								</h2>
+							</div>
+						</div>
+					</nav>
+				</div>
+				
+				{% block body %}{% endblock %}
+
+				<br><br><br><br>
+				<div style="position: absolute;bottom: 0;width:100%;">
+					<div class="row">
+						<div class="col-lg-12">
+							<br><br>
+							<center>
+								<div class="footer">
+									<div style="margin-top: 8px;">
+										<div style="display: inline-block; float: left; margin-top: -20px">
+											<img src="{{ asset('images/logo-32.png') }}" height="32px" style="margin-top: -13px;"/>
+											<h2 style="display: inline-block; margin-left: 5px; color: #1ab394;">Firmati
+												<small>v 1.0.1</small>
+											</h2>
+										</div>
+										<div style="margin-top: 10px; float: right; margin-right: 30px">
+											&nbsp;<strong>Tous droit réservé</strong>
+											&copy; 2021
+										</div>
+									</div>
+								</div>
+							</center>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Mainly scripts -->
+		<script src="{{ asset('js/jquery-3.1.1.min.js') }}"></script>
+		<script src="{{ asset('js/bootstrap.min.js') }}"></script>
+		<script src="{{ asset('js/plugins/metisMenu/jquery.metisMenu.js') }}"></script>
+		<script src="{{ asset('js/plugins/slimscroll/jquery.slimscroll.min.js') }}"></script>
+		<script src="{{ asset('js/inspinia.js') }}"></script>
+		<script src="{{ asset('js/plugins/jquery-ui/jquery-ui.min.js') }}"></script>
+		<script src="{{ asset('js/plugins/toastr/toastr.min.js') }}"></script>
+
+		{% block bloc_js %}{% endblock %}
+	</body>
+</html>

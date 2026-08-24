@@ -14,7 +14,6 @@ final class ProductionController extends AbstractController
     #[Route('/production', name: 'app_production_list')]
     public function list(Request $request, Connection $connection): Response
     {
-        // 1. Récupération des filtres
     $fermeId   = (int)$request->query->get('ferme_id');
     $dateDebut = $request->query->get('date_debut');
     $dateFin   = $request->query->get('date_fin');
@@ -33,7 +32,6 @@ final class ProductionController extends AbstractController
             $params['dateFin'] = $dateFin;
         }
         $whereSql = implode(' AND ', $where);
-        // Récupération des fermes pour le menu déroulant
         $fermes = $connection->fetchAllAssociative("
         SELECT id, 
                 nom 
@@ -63,7 +61,7 @@ final class ProductionController extends AbstractController
                        COALESCE(SUM(CASE WHEN d.categorie_id = 1 THEN d.quantite ELSE 0 END),0) AS oeufs_sales,
                        COALESCE(SUM(CASE WHEN d.categorie_id = 2 THEN d.quantite ELSE 0 END),0) AS oeufs_casses,
                        COALESCE(SUM(CASE WHEN d.categorie_id = 3 THEN d.quantite ELSE 0 END),0) AS double_jaune,
-                       COALESCE(SUM(CASE WHEN d.categorie_id = 4 THEN d.quantite ELSE 0 END),0) AS blanche
+                       COALESCE(SUM(CASE WHEN d.categorie_id = 6 THEN d.quantite ELSE 0 END),0) AS blanche
                 FROM prod_oeufs p
                 LEFT JOIN ferme f ON p.ferme_dest_id = f.id
                 LEFT JOIN affaire a ON p.affaire_id = a.id
@@ -325,44 +323,46 @@ final class ProductionController extends AbstractController
         $this->addFlash('success', 'La sortie des œufs a été enregistrée avec succès !');
         return $this->redirectToRoute('app_production_sorties');
     }
-    #[Route('/production/triage', name: 'app_production_triage')]
-    public function triage(Connection $connection): Response
-    {
-        $sql = "SELECT
-                    p.id as prod_id,
-                    p.date,
-                    COALESCE(f.nom, 'Ferme Inconnue') as ferme_nom,
-                    SUM(CASE WHEN c.categorie = 'OAC' THEN pd.quantite ELSE 0 END) as avant_oac,
-                    SUM(CASE WHEN c.categorie = 'OC' THEN pd.quantite ELSE 0 END) as avant_oc,
-                    SUM(CASE WHEN c.categorie = 'OS' THEN pd.quantite ELSE 0 END) as avant_os,
-                    SUM(CASE WHEN c.categorie = 'DJ' THEN pd.quantite ELSE 0 END) as avant_dj,
-                    SUM(CASE WHEN c.categorie = 'Blanc' THEN pd.quantite ELSE 0 END) as avant_blanc,
-                 COALESCE((
+   #[Route('/production/triage', name: 'app_production_triage')]
+public function triage(Connection $connection): Response
+{
+    $sql = "SELECT
+                p.id as prod_id,
+                p.date,
+                COALESCE(f.nom, 'Ferme Inconnue') as ferme_nom,
+                SUM(CASE WHEN pd.categorie_id = 5 THEN pd.quantite ELSE 0 END) as avant_oac,
+                SUM(CASE WHEN pd.categorie_id = 2 THEN pd.quantite ELSE 0 END) as avant_oc,
+                SUM(CASE WHEN pd.categorie_id = 1 THEN pd.quantite ELSE 0 END) as avant_os,
+                SUM(CASE WHEN pd.categorie_id = 3 THEN pd.quantite ELSE 0 END) as avant_dj,
+                SUM(CASE WHEN pd.categorie_id = 6 THEN pd.quantite ELSE 0 END) as avant_blanc,
+                
+                COALESCE((
                     SELECT SUM(quantite) 
                     FROM sortie_oeufs
                     WHERE DATE(date_sortie) = DATE(p.date) 
-                      AND UPPER(TRIM(type_sortie)) = 'CONSOMMATION'
+                      AND type_sortie = 'Consommation'
+                      AND societe_id = 2
                 ), 0) as conso,
-              
-                    COALESCE(pt.oac, 0) as apres_oac,
-                    COALESCE(pt.oc, 0) as apres_oc,
-                    COALESCE(pt.os, 0) as apres_os,
-                    COALESCE(pt.dj, 0) as apres_dj,
-                    COALESCE(pt.blanc, 0) as apres_blanc,       
-                    COALESCE(pt.dechets, 0) as dechets,
-                    COALESCE(pt.poubelle, 0) as poubelle,
-                    pt.remarques
-                FROM prod_oeufs p
-                LEFT JOIN prod_oeufs_details pd ON pd.prod_oeufs_id = p.id
-                LEFT JOIN cat_oeuf c ON pd.categorie_id = c.id
-                LEFT JOIN ferme f ON p.ferme_dest_id = f.id
-                LEFT JOIN prod_oeufs_tri pt ON pt.prod_oeufs_id = p.id
-                WHERE p.societe_id = 2 
-                  AND (f.type_ferme = 2 OR f.type_ferme IS NULL)
-                GROUP BY p.id, p.date, f.nom, pt.oac, pt.oc, pt.os, pt.dj, pt.blanc, pt.dechets, pt.poubelle, pt.remarques
-                ORDER BY p.date DESC";
-        $triageData = $connection->fetchAllAssociative($sql);
-        
+
+                COALESCE(pt.oac, 0) as apres_oac,
+                COALESCE(pt.oc, 0) as apres_oc,
+                COALESCE(pt.os, 0) as apres_os,
+                COALESCE(pt.dj, 0) as apres_dj,
+                COALESCE(pt.blanc, 0) as apres_blanc,       
+                COALESCE(pt.dechets, 0) as dechets,
+                COALESCE(pt.poubelle, 0) as poubelle,
+                pt.remarques
+            FROM prod_oeufs p
+            LEFT JOIN prod_oeufs_details pd ON pd.prod_oeufs_id = p.id
+            LEFT JOIN cat_oeuf c ON pd.categorie_id = c.id
+            LEFT JOIN ferme f ON p.ferme_dest_id = f.id
+            LEFT JOIN prod_oeufs_tri pt ON pt.prod_oeufs_id = p.id
+            WHERE p.societe_id = 2 
+              AND (f.type_ferme = 2 OR f.type_ferme IS NULL)
+            GROUP BY p.id, p.date, f.nom, pt.oac, pt.oc, pt.os, pt.dj, pt.blanc, pt.dechets, pt.poubelle, pt.remarques
+            ORDER BY p.date DESC";
+
+    $triageData = $connection->fetchAllAssociative($sql);
         // Calcul des différences (Écarts) et des totaux
         $totaux = [
             'avant_oac' => 0, 'avant_oc' => 0, 'avant_os' => 0, 'avant_dj' => 0, 'avant_blanc' => 0,
@@ -371,7 +371,6 @@ final class ProductionController extends AbstractController
             'dechets' => 0, 'poubelle' => 0,
             'diff_oac' => 0, 'diff_oc' => 0, 'diff_os' => 0, 'diff_dj' => 0, 'diff_blanc' => 0,
         ];
-
         foreach ($triageData as $key => $row) {
             // L'écart OAC prend en compte la consommation
             $triageData[$key]['diff_oac']   = $row['apres_oac'] - ($row['avant_oac'] - $row['conso']);
@@ -425,10 +424,12 @@ final class ProductionController extends AbstractController
         ", [$prodId]);
         //
         $conso = (int)$connection->fetchOne("
-            SELECT COALESCE(SUM(quantite), 0) 
-            FROM sortie_oeufs
-            WHERE date_sortie = ? AND type_sortie = 'Consommation'
-        ", [$prod['date']]);
+        SELECT COALESCE(SUM(quantite), 0) 
+        FROM sortie_oeufs
+        WHERE DATE(date_sortie) = DATE(?) 
+        AND type_sortie = 'Consommation'
+        AND societe_id = 2
+    ", [$prod['date']]);
 
         // 4. recuperer qui est trier dans la formulaire (Après le tri)
         $oac      = (int)$request->request->get('oac', 0);
@@ -441,10 +442,6 @@ final class ProductionController extends AbstractController
         $remarques = $request->request->get('remarques');
         // 5. calculer les totaux de tri avec poubelle et dechets
         $sommeApresTri = $oac + $oc + $os + $dj + $blanc + $dechets + $poubelle;
-        // if (($sommeApresTri + $conso) !== $totalAvantTri) {
-        //     $far9 = $totalAvantTri - ($sommeApresTri + $conso);
-        //     $this->addFlash('danger', "Erreur de traçabilité ! Le total avant tri ($totalAvantTri) ne correspond pas au total après tri + consommation (".($sommeApresTri + $conso)."). Écart de $far9 œufs.");          
-        //     return $this->redirectToRoute('app_production_triage');
         // }
         $exists = $connection->fetchOne("SELECT id FROM prod_oeufs_tri WHERE prod_oeufs_id = ?", [$prodId]);
         
@@ -466,11 +463,6 @@ final class ProductionController extends AbstractController
             $connection->insert('prod_oeufs_tri', $data);
         }
 
-        $pourcentageOAC = ($totalAvantTri > 0) ? ($oac / $totalAvantTri) * 100 : 0;
-        $connection->update('prod_oeufs', [
-            'pourcentage_oac' => round($pourcentageOAC, 2)
-        ], ['id' => $prodId]);
-
         $this->addFlash('success', 'Triage (Usine), Déchets et % OAC enregistrés avec succès');
         return $this->redirectToRoute('app_production_triage');
     }
@@ -479,7 +471,6 @@ final class ProductionController extends AbstractController
     {
         // Récupérer la liste des clients pour le select du formulaire
         $clients = $connection->fetchAllAssociative("SELECT id, rs FROM client WHERE societe_id = 2 AND type_client = 'repro' ORDER BY rs ASC");
-
         // Récupérer l'historique des ventes d'œufs avec le nom du client
       $sql = "SELECT v.*, cl.rs as client_nom, v.date_vente AS dateVente 
         FROM vente_oeufs v 
@@ -541,23 +532,18 @@ public function recap(Request $request, Connection $connection): Response
         $sql .= " AND v.ferme_id = :ferme_id";
         $params['ferme_id'] = $fermeId;
     }
-
     // Filtre b la date début
     if (!empty($dateDebut)) {
         $sql .= " AND v.date_vente >= :date_debut";
         $params['date_debut'] = $dateDebut;
     }
-
     // Filtre b la date fin
     if (!empty($dateFin)) {
         $sql .= " AND v.date_vente <= :date_fin";
         $params['date_fin'] = $dateFin;
     }
-
     $sql .= " ORDER BY v.date_vente DESC";
-
     $recapData = $connection->fetchAllAssociative($sql, $params);
-
     // Calcul des totaux globaux 
     $totalQuantite = array_sum(array_column($recapData, 'quantite'));
     $totalMontant = array_sum(array_column($recapData, 'montant_total'));
@@ -570,4 +556,5 @@ public function recap(Request $request, Connection $connection): Response
         'menuindex' => 34,
     ]);
 }
+    
 }

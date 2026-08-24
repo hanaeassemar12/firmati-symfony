@@ -156,7 +156,6 @@ public function reglement(int $id, Request $request, Connection $connection): Re
         if (!$this->isCsrfTokenValid('add_reglement_'.$id, $submittedToken)) {
             throw $this->createAccessDeniedException('Token CSRF invalide.');
         }
-
         $connection->insert('incub_reglement', [
     'incub_id'           => $id,
     'client_id'          => $request->request->get('client_id'),
@@ -169,7 +168,6 @@ public function reglement(int $id, Request $request, Connection $connection): Re
     'fournisseur_id'     => $request->request->get('fournisseur_id'),
     'note'               => $request->request->get('note')
 ]);
-
         $this->addFlash('success', 'Règlement enregistré !');
         return $this->redirectToRoute('app_incubation_reglement', ['id' => $id]);
     }
@@ -181,17 +179,14 @@ public function reglement(int $id, Request $request, Connection $connection): Re
          WHERE i.id = ?", 
         [$id]
     );
-
     if (!$inc) {
         $this->addFlash('error', 'Lot d\'incubation introuvable.');
         return $this->redirectToRoute('app_incubation_list');
     }
-
     // 3. Totaux globaux
     $totalCA   = $connection->fetchOne("SELECT SUM(total_ligne) FROM incub_vente WHERE incub_id = ?", [$id]) ?: 0;
     $totalPaye = $connection->fetchOne("SELECT SUM(montant) FROM incub_reglement WHERE incub_id = ?", [$id]) ?: 0;
     $reste     = $totalCA - $totalPaye;
-
     // 4. Historique des règlements
     $historique = $connection->fetchAllAssociative(
         "SELECT r.*, c.rs as client_nom 
@@ -201,7 +196,6 @@ public function reglement(int $id, Request $request, Connection $connection): Re
          ORDER BY r.date_reglement DESC, r.id DESC", 
         [$id]
     );
-
     // 5. Liste des clients pour le select du formulaire
     $clientsAcheteurs = $connection->fetchAllAssociative(
         "SELECT id, rs 

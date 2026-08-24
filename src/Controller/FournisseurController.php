@@ -64,18 +64,26 @@ class FournisseurController extends AbstractController
             $investissementsDetails = $connection->fetchAllAssociative($sqlInvDet, [$dateDebut, $dateFin, $fournisseur_id, $fournisseur_id, $ferme_id, $ferme_id]);
 
             // 3. DÉPENSES
-            $sqlDep = "SELECT d.id, d.date AS datedep, a.reference AS affaire, f.nom AS ferme, d.quantite, d.description, d.prixunitaire, 
-                       (d.quantite * d.prixunitaire) AS total, COALESCE(SUM(fr.montant), 0) AS total_regle, 
-                       ((d.prixunitaire * d.quantite) - COALESCE(SUM(fr.montant), 0)) AS reste
-                       FROM depense d
-                       LEFT JOIN freglement fr ON fr.depense_id = d.id
-                       LEFT JOIN affaire a ON a.id = d.affaire_id
-                       LEFT JOIN ferme f ON f.id = d.ferme_id
+            // $sqlDep = "SELECT d.id, d.date AS datedep, a.reference AS affaire, f.nom AS ferme, d.quantite, d.description, d.prixunitaire, 
+            //            (d.quantite * d.prixunitaire) AS total, COALESCE(SUM(fr.montant), 0) AS total_regle, 
+            //            ((d.prixunitaire * d.quantite) - COALESCE(SUM(fr.montant), 0)) AS reste
+            //            FROM depense d
+            //            LEFT JOIN freglement fr ON fr.depense_id = d.id
+            //            LEFT JOIN affaire a ON a.id = d.affaire_id
+            //            LEFT JOIN ferme f ON f.id = d.ferme_id
                      
-                       WHERE ( d.fournisseur_id = ?) AND a.date_deb BETWEEN ? AND ?
-                       GROUP BY d.id HAVING ABS(reste) > 1 ORDER BY datedep DESC";
+            //            WHERE ( d.fournisseur_id = ?) AND a.date_deb BETWEEN ? AND ?
+            //            GROUP BY d.id HAVING ABS(reste) > 1 ORDER BY datedep DESC";
                      
-                 
+                 $sqlDep = "SELECT d.id, d.date AS datedep, a.reference AS affaire, f.nom AS ferme, d.quantite, d.description, d.prixunitaire, 
+           (d.quantite * d.prixunitaire) AS total, COALESCE(SUM(fr.montant), 0) AS total_regle, 
+           ((d.prixunitaire * d.quantite) - COALESCE(SUM(fr.montant), 0)) AS reste
+           FROM depense d
+           LEFT JOIN freglement fr ON fr.depense_id = d.id
+           LEFT JOIN affaire a ON a.id = d.affaire_id
+           LEFT JOIN ferme f ON f.id = d.ferme_id
+           WHERE d.fournisseur_id = ? AND d.date BETWEEN ? AND ? 
+           GROUP BY d.id HAVING ABS(reste) > 1 ORDER BY datedep DESC";
             $depenses = $connection->fetchAllAssociative($sqlDep, [$fournisseur_id, $dateDebut, $dateFin]);
 
             // 4.  RÈGLEMENTS
@@ -85,23 +93,56 @@ class FournisseurController extends AbstractController
 
             // 5.  RÉSUMÉ PAR FERME
             $conditionFerme = !$toutes_fermes ? "AND d.ferme_id=?" : "";
-            $sqlRes = "SELECT r.date_deb, r.nom, r.reference, r.status, SUM(r.quantite) AS quantite, 
-                       SUM(r.montant_total) AS montant_total_depenses, SUM(r.total_regle_par_depense) AS total_regle, 
-                       SUM(r.reste_a_regler_par_depense) AS reste_a_regler
-                       FROM (
-                           SELECT a.date_deb, f.nom, a.reference, d.id, d.quantite, (d.quantite * d.prixunitaire) AS montant_total, 
-                           COALESCE(SUM(fr.montant), 0) AS total_regle_par_depense, 
-                           ((d.prixunitaire * d.quantite) - COALESCE(SUM(fr.montant), 0)) AS reste_a_regler_par_depense, 
-                           CASE WHEN DATEDIFF(CURRENT_DATE, a.date_deb) >= ? THEN 'overdue' ELSE 'notoverdue' END AS status
-                           FROM depense d 
-                           LEFT JOIN freglement fr ON fr.depense_id = d.id 
-                           LEFT JOIN ferme f ON f.id = d.ferme_id 
-                           LEFT JOIN affaire a ON a.id = d.affaire_id
-                           WHERE   (? = 'TOUS' OR d.fournisseur_id = ?) $conditionFerme 
-                           AND a.date_deb BETWEEN ? AND ? GROUP BY d.id HAVING ABS(reste_a_regler_par_depense) > 1
-                       ) r GROUP BY r.nom, r.reference ORDER BY r.date_deb ASC";
-            
-            $paramsRes = !$toutes_fermes ? [$nbJours, $fournisseur_id,$fournisseur_id, $ferme_id, $dateDebut, $dateFin] : [$nbJours, $fournisseur_id, $fournisseur_id,$dateDebut, $dateFin];
+            // $sqlRes = "SELECT r.date_deb, r.nom, r.reference, r.status, SUM(r.quantite) AS quantite, 
+            //            SUM(r.montant_total) AS montant_total_depenses, SUM(r.total_regle_par_depense) AS total_regle, 
+            //            SUM(r.reste_a_regler_par_depense) AS reste_a_regler
+            //            FROM (
+            //                SELECT a.date_deb, f.nom, a.reference, d.id, d.quantite, (d.quantite * d.prixunitaire) AS montant_total, 
+            //                COALESCE(SUM(fr.montant), 0) AS total_regle_par_depense, 
+            //                ((d.prixunitaire * d.quantite) - COALESCE(SUM(fr.montant), 0)) AS reste_a_regler_par_depense, 
+            //                CASE WHEN DATEDIFF(CURRENT_DATE, a.date_deb) >= ? THEN 'overdue' ELSE 'notoverdue' END AS status
+            //                FROM depense d 
+            //                LEFT JOIN freglement fr ON fr.depense_id = d.id 
+            //                LEFT JOIN ferme f ON f.id = d.ferme_id 
+            //                LEFT JOIN affaire a ON a.id = d.affaire_id
+            //                WHERE   (? = 'TOUS' OR d.fournisseur_id = ?) $conditionFerme 
+            //                AND a.date_deb BETWEEN ? AND ? GROUP BY d.id HAVING ABS(reste_a_regler_par_depense) > 1
+            //            ) r GROUP BY r.nom, r.reference ORDER BY r.date_deb ASC";
+          
+            $sqlRes = "SELECT 
+                MIN(r.date_depense) AS date_deb, 
+                r.nom, 
+                r.reference, 
+                r.status, 
+                SUM(r.quantite) AS quantite, 
+                SUM(r.montant_total) AS montant_total_depenses, 
+                SUM(r.total_regle_par_depense) AS total_regle, 
+                SUM(r.reste_a_regler_par_depense) AS reste_a_regler
+            FROM (
+                SELECT 
+                    d.date AS date_depense,
+                    f.nom, 
+                    a.reference, 
+                    d.id, 
+                    d.quantite, 
+                    (d.quantite * d.prixunitaire) AS montant_total, 
+                    COALESCE(SUM(fr.montant), 0) AS total_regle_par_depense, 
+                    ((d.prixunitaire * d.quantite) - COALESCE(SUM(fr.montant), 0)) AS reste_a_regler_par_depense, 
+                    CASE WHEN DATEDIFF(CURRENT_DATE, d.date) >= ? THEN 'overdue' ELSE 'notoverdue' END AS status
+                FROM depense d 
+                LEFT JOIN freglement fr ON fr.depense_id = d.id 
+                LEFT JOIN ferme f ON f.id = d.ferme_id 
+                LEFT JOIN affaire a ON a.id = d.affaire_id
+                WHERE d.fournisseur_id = ? $conditionFerme 
+                AND d.date BETWEEN ? AND ? 
+                GROUP BY d.id 
+                HAVING ABS(reste_a_regler_par_depense) > 1
+            ) r 
+            GROUP BY r.nom, r.reference, r.status 
+            ORDER BY date_deb ASC";
+
+           // $paramsRes = !$toutes_fermes ? [$nbJours, $fournisseur_id,$fournisseur_id, $ferme_id, $dateDebut, $dateFin] : [$nbJours, $fournisseur_id, $fournisseur_id,$dateDebut, $dateFin];
+            $paramsRes = !$toutes_fermes ? [$nbJours, $fournisseur_id, $ferme_id, $dateDebut, $dateFin] : [$nbJours, $fournisseur_id, $dateDebut, $dateFin];
             $resumeFermes = $connection->fetchAllAssociative($sqlRes, $paramsRes);
         }
 

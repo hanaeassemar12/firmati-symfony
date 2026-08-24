@@ -9,8 +9,8 @@ Suivi d'Incubation
     .table-excel th { background-color: #cfe2f3; text-align: center; vertical-align: middle !important; font-size: 13px; font-weight: bold;}
     .table-excel td { text-align: center; vertical-align: middle !important; font-size: 13px;}
     .val-bold { font-weight: bold; }
-    .text-success-custom { color: #1c84c6; font-weight: bold;}
-    .text-danger-custom { color: #ed5565; font-weight: bold;}
+    .text-success-custom { color: #1c84c6; }
+    .text-danger-custom { color: #ed5565; }
     .action-btns .btn { margin: 1px; }
     .filter-card { background: #f8f9fa; border: 1px solid #e7eaec; padding: 15px; margin-bottom: 20px; border-radius: 4px; }
     .filter-label { font-size: 13px; margin-bottom: 5px; display: block; font-weight: bold; }
@@ -19,8 +19,6 @@ Suivi d'Incubation
  
 {% block body %}
     <div class="container-fluid"> 
-        
-        {# Barre de Filtres M9adda b Grid Bootstrap #}
         <div class="filter-card">
             <form method="GET" action="{{ path('app_incubation_list') }}">
                 <div class="row">
@@ -74,10 +72,11 @@ Suivi d'Incubation
                                 <thead>
                                     <tr>
                                         <th>Date</th>
-                                        <th>Ferme prod.</th>
+                                        <th>Ferme prod</th>
                                         <th>Total Incubation</th>
                                         <th>Date éclosion</th>
                                         <th>Œufs clairs</th>
+                                        <th>% C</th>
                                         <th>Total poussin</th>
                                         <th>% P</th>
                                         <th>Déchet</th>
@@ -93,33 +92,37 @@ Suivi d'Incubation
                                         {% set poussins = inc.poussins|default(0) %}
                                         {% set dechet = inc.dechet|default(0) %}
                                         {% set oeufs_clairs = inc.oeufs_clairs|default(0) %}
+                                        
                                         {% set perc_p = (poussins / total_incub_calc) * 100 %}
                                         {% set perc_d = (dechet / total_incub_calc) * 100 %}
+                                        {% set perc_c = (oeufs_clairs / total_incub_calc) * 100 %}
 
                                         <tr>
                                             <td>{{ inc.incub_date|date('Y-m-d') }}</td>
-                                            <td class="val-bold">{{ inc.ferme_nom|default('-') }}</td>
-                                            <td class="text-success-custom">{{ inc.quantite|number_format(0, '.', ' ') }}</td>
-                                            
+                                            <td>{{ inc.ferme_nom|default('-') }}</td>
+                                            <td class="text-success-custom">{{ inc.quantite|number_format(0, '.', ' ') }}</td>                                           
                                             <td>{{ inc.eclos_date|date('Y-m-d') }}</td>
                                             
                                             <td>{{ oeufs_clairs > 0 ? oeufs_clairs|number_format(0, '.', ' ') : '-' }}</td>
-                                            <td class="val-bold">{{ poussins > 0 ? poussins|number_format(0, '.', ' ') : '-' }}</td>
+                                            <td>{{ perc_c > 0 ? perc_c|number_format(2) ~ '%' : '-' }}</td>
+
+                                            <td>{{ poussins > 0 ? poussins|number_format(0, '.', ' ') : '-' }}</td>
                                             <td class="{{ perc_p > 0 ? 'text-success-custom' : '' }}">{{ perc_p > 0 ? perc_p|number_format(2) ~ '%' : '-' }}</td>
                                             
                                             <td>{{ dechet > 0 ? dechet|number_format(0, '.', ' ') : '-' }}</td>
                                             <td class="{{ perc_d > 0 ? 'text-danger-custom' : '' }}">{{ perc_d > 0 ? perc_d|number_format(2) ~ '%' : '-' }}</td>
                                             
-                                            <td style="text-align: left; font-size: 11px;">
+                                          
+                                            <td style="text-align: left; font-size: 13px; font-weight: bold;">
                                                 {% if inc.details_ventes %}
                                                     {{ inc.details_ventes }}
                                                 {% else %}
-                                                    <span class="text-muted"><i class="fa fa-hourglass-half text-warning"></i> En attente</span>
+                                                    <span class="text-muted" style="font-weight: normal;"><i class="fa fa-hourglass-half text-warning"></i> En attente</span>
                                                 {% endif %}
-                                            </td>
-                                            
+                                            </td>                                         
                                             <td class="action-btns">
                                                 <a href="{{ path('app_incubation_eclosion', {'id': inc.id}) }}" class="btn btn-xs btn-default" title="Saisir Éclosion"><i class="fa fa-edit"></i></a>
+                                                <a href="{{ path('app_vente_facture', {'id': inc.id}) }}" target="_blank" class="btn btn-sm btn-primary">
                                                 <a href="{{ path('app_incubation_reglement', {'id': inc.id}) }}" class="btn btn-xs btn-primary" title="Saisir Règlement"><i class="fa fa-money"></i></a>
                                                 
                                                 <form method="post" action="{{ path('app_incubation_delete', {'id': inc.id}) }}" style="display:inline-block" onsubmit="return confirm('Voulez-vous vraiment supprimer cette incubation ?');">
@@ -130,7 +133,7 @@ Suivi d'Incubation
                                         </tr>
                                     {% else %}
                                         <tr>
-                                            <td colspan="11" class="text-center text-muted py-4">Aucune mise en incubation trouvée pour ces critères.</td>
+                                            <td colspan="12" class="text-center text-muted py-4">Aucune mise en incubation trouvée pour ces critères.</td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>

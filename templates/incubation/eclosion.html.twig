@@ -47,11 +47,12 @@
                                     Œufs Clairs :
                                 </label>
                                 <input type="number" name="oeufs_clairs" id="oeufs_clairs" class="form-control calc-input" value="{{ inc.oeufs_clairs|default(0) }}" required>
+                                <small class="text-primary font-weight-bold mt-1 d-block">
+                                     % Clairs : <span id="pct_clairs_display">0</span>%
+                                </small>
                             </div>
                         </div>
-                        <div id="alertSum" class="alert alert-danger" style="display: none;">
-                            <i class="fa fa-exclamation-triangle"></i> Attention : La somme des poussins, déchet et œufs clairs (<span id="sommeSaisie">0</span>) ne correspond pas au total incubé (<span id="totalAttendu">{{ inc.quantite }}</span>) !
-                        </div>
+                        
                         <hr>
                         <h5 class="text-dark font-weight-bold mb-3">
                             <i class="fa fa-users mr-2"></i>
@@ -61,10 +62,12 @@
                             <table class="table table-bordered table-sm white-bg" id="tableVentes">
                                 <thead style="background-color:#cfe2f3;">
                                     <tr class="text-center">
-                                        <th style="width:40%;">Client</th>
-                                        <th style="width:20%;">Effectif (Vendu)</th>
+                                        <th style="width:25%;">Client</th>
+                                        <th style="width:15%;">Effectif (Vendu)</th>
                                         <th style="width:15%;">Prix (DH)</th>
-                                        <th style="width:20%;">Total</th>
+                                        <th style="width:15%;">Vaccination</th>
+                                        <th style="width:15%;">Frais Vaccin (DH)</th>
+                                        <th style="width:10%;">Total</th>
                                         <th style="width:5%;"></th>
                                     </tr>
                                 </thead>
@@ -73,7 +76,7 @@
                                         {% for v in ventes %}
                                             <tr class="ligne-vente">
                                                 <td>
-                                                    <select name="ventes[{{ loop.index0 }}][client_id]" class="form-control form-control-sm">
+                                                    <select name="ventes[{{ loop.index0 }}][client_id]" class="form-control form-control-sm font-weight-bold text-dark">
                                                         <option value="">-- Choisir le client --</option>
                                                         {% for c in clients %}
                                                             <option value="{{ c.id }}" {{ c.id == v.client_id ? 'selected' : '' }}>{{ c.rs }}</option>
@@ -86,6 +89,15 @@
                                                 <td>
                                                     <input type="number" step="0.01" name="ventes[{{ loop.index0 }}][prix]" class="form-control form-control-sm input-prix" value="{{ v.prix_unitaire }}">
                                                 </td>
+                                                <td>
+                                                    <select name="ventes[{{ loop.index0 }}][is_vaccine]" class="form-control form-control-sm select-vaccin">
+                                                        <option value="0" {{ v.is_vaccine|default(0) == 0 ? 'selected' : '' }}>Non vacciné</option>
+                                                        <option value="1" {{ v.is_vaccine|default(0) == 1 ? 'selected' : '' }}>Vacciné</option>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" step="0.01" name="ventes[{{ loop.index0 }}][frais_vaccin]" class="form-control form-control-sm input-frais-vaccin" value="{{ v.frais_vaccin|default('') }}" style="{{ v.is_vaccine|default(0) == 1 ? '' : 'display:none;' }}" placeholder="Frais (DH)">
+                                                </td>
                                                 <td class="row-total font-weight-bold text-center pt-2">
                                                     {{ v.total_ligne|number_format(2, '.', '') }} DH
                                                 </td>
@@ -97,7 +109,7 @@
                                     {% else %}
                                         <tr class="ligne-vente">
                                             <td>
-                                                <select name="ventes[0][client_id]" class="form-control form-control-sm">
+                                                <select name="ventes[0][client_id]" class="form-control form-control-sm font-weight-bold text-dark">
                                                     <option value="">-- Choisir le client --</option>
                                                     {% for c in clients %}
                                                         <option value="{{ c.id }}">{{ c.rs }}</option>
@@ -109,6 +121,15 @@
                                             </td>
                                             <td>
                                                 <input type="number" step="0.01" name="ventes[0][prix]" class="form-control form-control-sm input-prix">
+                                            </td>
+                                            <td>
+                                                <select name="ventes[0][is_vaccine]" class="form-control form-control-sm select-vaccin">
+                                                    <option value="0">Non vacciné</option>
+                                                    <option value="1">Vacciné</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="number" step="0.01" name="ventes[0][frais_vaccin]" class="form-control form-control-sm input-frais-vaccin" style="display:none;" placeholder="Frais (DH)">
                                             </td>
                                             <td class="row-total font-weight-bold text-center pt-2">0.00 DH</td>
                                             <td class="text-center">
@@ -134,58 +155,102 @@
         </div>
     </div>
 </div>
-
 <script>
-let clientIdx = {{ ventes is not empty ? ventes|length : 1 }};
+    let clientIdx = {{ ventes is not empty ? ventes|length : 1 }};
+    // 1. Ajouter un nouveau client 
+    document.getElementById('btnAddClient').addEventListener('click', function() {
+        let container = document.getElementById('containerVentes');
+        let firstRow = container.querySelector('.ligne-vente');
+        let newRow = firstRow.cloneNode(true);    
+        // Reset input values
+        newRow.querySelectorAll('input').forEach(i => i.value = '');       
+        // Update names and reset values
+        let selectClient = newRow.querySelector('select[name*="[client_id]"]');
+        selectClient.name = `ventes[${clientIdx}][client_id]`;
+        selectClient.value = '';
 
-document.getElementById('btnAddClient').addEventListener('click', function() {
-    let container = document.getElementById('containerVentes');
-    let firstRow = container.querySelector('.ligne-vente');
-    let newRow = firstRow.cloneNode(true);
-    newRow.querySelectorAll('input').forEach(i => i.value = '');
-    newRow.querySelector('select').name = `ventes[${clientIdx}][client_id]`;
-    newRow.querySelector('select').value = '';
-    newRow.querySelector('.input-qty').name = `ventes[${clientIdx}][quantite]`;
-    newRow.querySelector('.input-prix').name = `ventes[${clientIdx}][prix]`;
-    newRow.querySelector('.row-total').innerText = '0.00 DH';
-    container.appendChild(newRow);
-    clientIdx++;
-});
+        let inputQty = newRow.querySelector('.input-qty');
+        inputQty.name = `ventes[${clientIdx}][quantite]`;
 
-document.addEventListener('input', function(e) {
-    if (e.target.classList.contains('input-qty') || e.target.classList.contains('input-prix')) {
-        let row = e.target.closest('tr');
-        let qty = parseFloat(row.querySelector('.input-qty').value) || 0;
-        let prix = parseFloat(row.querySelector('.input-prix').value) || 0;
-        row.querySelector('.row-total').innerText = (qty * prix).toFixed(2) + ' DH';
-    }
-    
-    if (e.target.classList.contains('calc-input')) {
-        let poussins = parseFloat(document.getElementById('poussins').value) || 0;
-        let dechet = parseFloat(document.getElementById('dechet').value) || 0;
-        let oeufsClairs = parseFloat(document.getElementById('oeufs_clairs').value) || 0;
-        let somme = poussins + dechet + oeufsClairs;
-        let totalIncube = parseFloat(document.getElementById('totalIncube').innerText) || 0;
-        
-        document.getElementById('sommeSaisie').innerText = somme;
-        let alertBox = document.getElementById('alertSum');
-        if (somme !== totalIncube) {
-            alertBox.style.display = 'block';
-        } else {
-            alertBox.style.display = 'none';
+        let inputPrix = newRow.querySelector('.input-prix');
+        inputPrix.name = `ventes[${clientIdx}][prix]`;
+
+        let selectVaccin = newRow.querySelector('.select-vaccin');
+        selectVaccin.name = `ventes[${clientIdx}][is_vaccine]`;
+        selectVaccin.value = '0';
+
+        let inputFrais = newRow.querySelector('.input-frais-vaccin');
+        inputFrais.name = `ventes[${clientIdx}][frais_vaccin]`;
+        inputFrais.style.display = 'none';
+
+        newRow.querySelector('.row-total').innerText = '0.00 DH';
+        container.appendChild(newRow);
+        clientIdx++;
+    });
+    // 2. Calcul des totaux et vérification de la somme
+    document.addEventListener('input', function(e) {
+        if (e.target.classList.contains('input-qty') || e.target.classList.contains('input-prix') || e.target.classList.contains('input-frais-vaccin')) {
+            let row = e.target.closest('tr');
+            let qty = parseFloat(row.querySelector('.input-qty').value) || 0;
+            let prix = parseFloat(row.querySelector('.input-prix').value) || 0;
+            let frais = parseFloat(row.querySelector('.input-frais-vaccin').value) || 0;          
+            // Si les frais sont inclus dans le total ligne
+            let totalLigne = (qty * prix) + frais;
+            row.querySelector('.row-total').innerText = totalLigne.toFixed(2) + ' DH';
+        }   
+        if (e.target.classList.contains('calc-input')) {
+            let poussins = parseFloat(document.getElementById('poussins').value) || 0;
+            let dechet = parseFloat(document.getElementById('dechet').value) || 0;
+            let oeufsClairs = parseFloat(document.getElementById('oeufs_clairs').value) || 0;
+            let somme = poussins + dechet + oeufsClairs;
+            let totalIncube = parseFloat(document.getElementById('totalIncube').innerText) || 0;   
+            let pctClairs = totalIncube > 0 ? (oeufsClairs / totalIncube) * 100 : 0;
+            
+            if (document.getElementById('pct_clairs_display')) {
+                document.getElementById('pct_clairs_display').innerText = pctClairs.toFixed(2);
+            }
+            
+            // Vérification sécurisée des éléments d'alerte
+            let sommeElem = document.getElementById('sommeSaisie');
+            let alertBox = document.getElementById('alertSum');
+            if (sommeElem) sommeElem.innerText = somme;
+            if (alertBox) {
+                alertBox.style.display = (somme !== totalIncube) ? 'block' : 'none';
+            }
         }
-    }
-});
+    });
 
-document.addEventListener('click', function(e) {
-    if (e.target.closest('.btn-remove')) {
-        let rows = document.querySelectorAll('.ligne-vente');
-        if (rows.length > 1) {
-            e.target.closest('.ligne-vente').remove();
-        } else {
-            alert("Il faut au moins un client pour la distribution.");
+    // 3. Suppression d'une ligne
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.btn-remove')) {
+            let rows = document.querySelectorAll('.ligne-vente');
+            if (rows.length > 1) {
+                e.target.closest('.ligne-vente').remove();
+            } else {
+                alert("Il faut au moins un client pour la distribution.");
+            }
         }
+    });
+    // 4. Toggle affichage Frais Vaccin
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('select-vaccin')) {
+            let row = e.target.closest('tr');
+            let inputFrais = row.querySelector('.input-frais-vaccin');
+            
+            if (e.target.value === '1') {
+                inputFrais.style.display = 'block';
+                inputFrais.focus();
+            } else {
+                inputFrais.style.display = 'none';
+                inputFrais.value = '';
+                // Trigger input event to recalculate total
+                inputFrais.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+    });
+
+    if (document.getElementById('oeufs_clairs')) {
+        document.getElementById('oeufs_clairs').dispatchEvent(new Event('input', { bubbles: true }));
     }
-});
 </script>
 {% endblock %}

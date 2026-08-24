@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Liste des Clients{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <h2>Liste des Clients / Fermes (Repro)</h2>
+    <a href="{{ path('app_client_new') }}" class="btn btn-success mb-3">Ajouter un Client / Ferme</a>
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Raison Sociale (RS)</th>
+                <th>Téléphone</th>
+                <th>Catégorie</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in clients %}
+                <tr>
+                    <td>{{ client.rs }}</td>
+                    <td>{{ client.phone | default('-') }}</td>
+                    <td>
+                        {% if client.is_ferme == 1 %}
+                            <span class="badge bg-primary">Ferme Interne</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Client Externe</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="3" class="text-center">Aucun client enregistré pour le moment.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

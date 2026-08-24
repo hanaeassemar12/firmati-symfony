@@ -254,18 +254,6 @@ final class CashflowController extends AbstractController
                 'sortie' => (float)$r['total']
             ];         
         }
-    //    $sqlOp = "
-    //         SELECT 
-    //             o.dateop,
-    //             t.name, 
-    //             b.rib, 
-    //             sum(o.montant) as montant,
-    //             o.typeop
-    //         FROM `operation` o
-    //         INNER JOIN type_operation t ON t.id = o.typeop
-    //         INNER JOIN compte_banquaire b ON b.id = o.compte_id
-    //         WHERE o.typeop IN (1, 7, 8) AND o.dateop BETWEEN :start AND :end
-    //         Group by o.typeop ";
            
             $sqlOp = "
                 SELECT 
