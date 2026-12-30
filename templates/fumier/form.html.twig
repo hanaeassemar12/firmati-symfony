@@ -1,0 +1,92 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ mode == 'ajouter' ? 'Nouvelle Vente Fumier' : 'Modifier Vente Fumier' }}{% endblock %}
+
+{% block body %}
+<div class="container mt-4" style="max-width: 780px;">
+    <div class="card shadow-sm">
+        <div class="card-header bg-light font-weight-bold">
+            {{ mode == 'ajouter' ? 'Ajouter une Vente Fumier' : 'Modifier la Vente Fumier #' ~ vente.id }}
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="font-weight-bold">Bande / Affaire :</label>
+                        <select name="affaire_id" class="form-control">
+                            <option value="">-- Sélectionner --</option>
+                            {% for a in affaires %}
+                                <option value="{{ a.id }}" {{ (vente and vente.affaire_id == a.id) ? 'selected' : '' }}>
+                                    {{ a.reference }} {{ a.ferme_nom ? '(' ~ a.ferme_nom ~ ')' : '' }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="font-weight-bold">Client :</label>
+                        <select name="client_id" class="form-control" required>
+                            <option value="">-- Sélectionner --</option>
+                            {% for c in clients %}
+                                <option value="{{ c.id }}" {{ (vente and vente.client_id == c.id) ? 'selected' : '' }}>
+                                    {{ c.rs }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="font-weight-bold">Date Vente :</label>
+                        <input type="date" name="date_vente" class="form-control"
+                               value="{{ vente ? vente.date_vente|slice(0, 10) : 'now'|date('Y-m-d') }}" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="font-weight-bold">Nombre de Voyages :</label>
+                        <input type="number" step="0.01" min="0" id="fumier_nbr_voyages" name="nbr_voyages"
+                               class="form-control" value="{{ vente ? vente.nbr_voyages : 0 }}" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="font-weight-bold">Prix Unitaire (DH) :</label>
+                        <input type="number" step="0.01" min="0" id="fumier_prix_unitaire" name="prix_unitaire"
+                               class="form-control" value="{{ vente ? vente.prix_unitaire : 0 }}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="font-weight-bold">Montant Total (Calcul auto) :</label>
+                        <input type="number" step="0.01" id="fumier_montant_total" name="montant_total"
+                               class="form-control bg-light font-weight-bold"
+                               value="{{ vente ? vente.montant_total : 0 }}" readonly>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="font-weight-bold">Montant Payé (DH) :</label>
+                        <input type="number" step="0.01" min="0" name="montant_paye" class="form-control"
+                               value="{{ vente ? vente.montant_paye : 0 }}">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end">
+                    <a href="{{ path('app_fumier_list') }}" class="btn btn-secondary mr-2">Annuler</a>
+                    <button type="submit" class="btn btn-success"><i class="fa fa-save"></i> Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const voyagesEl = document.getElementById('fumier_nbr_voyages');
+    const prixEl    = document.getElementById('fumier_prix_unitaire');
+    const totalEl   = document.getElementById('fumier_montant_total');
+
+    function updateTotal() {
+        const voyages = parseFloat(voyagesEl?.value) || 0;
+        const prix    = parseFloat(prixEl?.value) || 0;
+        if (totalEl) {
+            totalEl.value = (voyages * prix).toFixed(2);
+        }
+    }
+
+    voyagesEl?.addEventListener('input', updateTotal);
+    prixEl?.addEventListener('input', updateTotal);
+    updateTotal();
+});
+</script>
+{% endblock %}

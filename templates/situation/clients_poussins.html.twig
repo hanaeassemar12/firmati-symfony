@@ -4,19 +4,29 @@
 Situation Clients - Poussins
 {% endblock %}
 
-{% block stylesheets %} 
-<style> 
-    .table-excel th { background-color: #cfe2f3; text-align: center; vertical-align: middle !important; font-size: 13px; font-weight: bold;}
-    .table-excel td { text-align: center; vertical-align: middle !important; font-size: 13px;}
+{% block stylesheets %}
+<style>
+    .table-excel th { background-color: #cfe2f3; text-align: center; vertical-align: middle !important; font-size: 13px; font-weight: bold; }
+    .table-excel td { text-align: center; vertical-align: middle !important; font-size: 13px; }
     .table-excel tfoot td { background-color: #f8f9fa; font-weight: bold; font-size: 14px; }
     .val-bold { font-weight: bold; }
     .text-success-custom { color: #1c84c6; font-weight: bold; }
     .text-danger-custom { color: #ed5565; font-weight: bold; }
+    .row-retard-60j { background-color: #fde8e8 !important; }
+
+    .recap-box { max-width: 560px; border: 1px solid #d9d9d9; background: #fff; }
+    .recap-title { background-color: #fce5cd; font-weight: bold; text-align: center; padding: 8px; border-bottom: 1px solid #d9d9d9; }
+    .recap-subtitle { background-color: #fce5cd; font-weight: bold; text-align: center; padding: 6px; border-bottom: 1px solid #d9d9d9; }
+    .recap-table th { background-color: #fce5cd; text-align: center; }
+    .recap-table td.mt-col { text-align: right; font-weight: bold; }
+    .recap-table tfoot td { background-color: #fce5cd; font-weight: bold; }
+    .recap-link { color: inherit; text-decoration: underline; cursor: pointer; }
 </style>
 {% endblock %}
- 
+
 {% block body %}
-    <div class="container-fluid"> 
+    {% set detailOuvert = filters.client_id is not empty or filters.ferme_id is not empty or filters.date_debut is not empty or filters.date_fin is not empty %}
+    <div class="container-fluid">
         <div class="row mb-3">
             <div class="col-lg-12">
                 <div class="ibox float-e-margins">
@@ -62,18 +72,88 @@ Situation Clients - Poussins
                 </div>
             </div>
         </div>
+
+        {# Bloc Récapitulatif style Excel : Situation de crédit #}
         <div class="row mb-3">
+            <div class="col-lg-7">
+                <div class="recap-box shadow-sm">
+                    <div class="recap-title">Recap vente poussin</div>
+                    <div class="recap-subtitle">Situation de crédit</div>
+                    <table class="table table-bordered recap-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>MT</th>
+                                <th style="width: 120px;">Détail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in recapClients %}
+                                <tr class="{{ r.depasse_60_j ? 'row-retard-60j' : '' }}">
+                                    <td class="val-bold" style="text-align: left;">
+                                        <a href="{{ path('app_situation_clients_poussins', {
+                                            client_id: r.client_id,
+                                            ferme_id: filters.ferme_id,
+                                            date_debut: filters.date_debut,
+                                            date_fin: filters.date_fin
+                                        }) }}#detail-table" class="recap-link" title="Filtrer et afficher le détail de ce client">
+                                            {{ r.client_nom }}
+                                        </a>
+                                        <small class="text-muted">({{ r.nb_lignes }})</small>
+                                        {% if r.depasse_60_j %}
+                                            <span class="badge badge-danger ml-1" style="background-color: #ed5565;">> 60j</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="mt-col {{ r.depasse_60_j ? 'text-danger-custom' : '' }}">
+                                        {{ r.reste_credit|number_format(0, '.', ' ') }}
+                                    </td>
+                                    <td>
+                                        <a href="{{ path('app_situation_clients_poussins', {
+                                            client_id: r.client_id,
+                                            ferme_id: filters.ferme_id,
+                                            date_debut: filters.date_debut,
+                                            date_fin: filters.date_fin
+                                        }) }}#detail-table" class="btn btn-xs btn-outline-primary">
+                                            Voir détail
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">Aucun crédit sur la sélection.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if recapClients|length > 0 %}
+                            <tfoot>
+                                <tr>
+                                    <td style="text-align: left;">Total</td>
+                                    <td class="mt-col">{{ totals.reste|number_format(0, '.', ' ') }}</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-3" id="detail-table">
             <div class="col-lg-12">
                 <div class="ibox float-e-margins">
-                    <div class="ibox-title">
-                        <h5><i class="fa fa-users"></i> Situation des Clients : Poussins</h5>
+                    <div class="ibox-title d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fa fa-users"></i> Situation des Clients : Poussins</h5>
+                        <button type="button" id="toggleDetailBtn" class="btn btn-xs btn-default">
+                            {{ detailOuvert ? 'Masquer le détail' : 'Afficher le détail' }}
+                        </button>
                     </div>
-                    <div class="ibox-content">
+                    <div class="ibox-content" id="detailContent" style="{{ detailOuvert ? '' : 'display: none;' }}">
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped table-hover table-excel">
                                 <thead>
                                     <tr>
-                                        <th>Date Vente</th>
+                                        <th>Date Éclosion</th>
+                                        <th>Échéance (+60j)</th>
                                         <th>Client</th>
                                         <th>Quantité</th>
                                         <th>Prix Unitaire</th>
@@ -86,8 +166,11 @@ Situation Clients - Poussins
                                 </thead>
                                 <tbody>
                                     {% for item in clientsSituation %}
-                                        <tr>
+                                        <tr class="{{ item.depasse_60_jours ? 'row-retard-60j' : '' }}">
                                             <td>{{ item.date_vente }}</td>
+                                            <td class="{{ item.depasse_60_jours ? 'text-danger-custom' : '' }}">
+                                                {{ item.echeance_60j ?? '-' }}
+                                            </td>
                                             <td class="val-bold" style="text-align: left;">{{ item.client_nom }}</td>
                                             <td>{{ item.quantite|number_format(0, '.', ' ') }}</td>
                                             <td>{{ item.prix_unitaire|number_format(2, '.', ' ') }} DH</td>
@@ -109,14 +192,14 @@ Situation Clients - Poussins
                                         </tr>
                                     {% else %}
                                         <tr>
-                                            <td colspan="9" class="text-center text-muted py-4">Aucune situation client trouvée.</td>
+                                            <td colspan="10" class="text-center text-muted py-4">Aucune situation client trouvée.</td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>
                                 {% if clientsSituation|length > 0 %}
                                     <tfoot>
                                         <tr>
-                                            <td colspan="4" class="text-right font-weight-bold">TOTAUX :</td>
+                                            <td colspan="5" class="text-right font-weight-bold">TOTAUX :</td>
                                             <td>{{ totals.montant|number_format(2, '.', ' ') }} DH</td>
                                             <td class="text-success-custom">{{ totals.paye|number_format(2, '.', ' ') }} DH</td>
                                             <td class="text-danger-custom">{{ totals.reste|number_format(2, '.', ' ') }} DH</td>
@@ -131,4 +214,18 @@ Situation Clients - Poussins
             </div>
         </div>
     </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('toggleDetailBtn');
+        const box = document.getElementById('detailContent');
+        if (!btn || !box) return;
+
+        btn.addEventListener('click', function () {
+            const isHidden = box.style.display === 'none';
+            box.style.display = isHidden ? '' : 'none';
+            btn.textContent = isHidden ? 'Masquer le détail' : 'Afficher le détail';
+        });
+    });
+    </script>
 {% endblock %}

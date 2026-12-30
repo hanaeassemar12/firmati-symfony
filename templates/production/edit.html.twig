@@ -190,16 +190,12 @@
         </div>
     </div>
 </div>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-
     const fermeSelect = document.getElementById('ferme_select');
     const bandeSelect = document.getElementById('bande_select');
-
     const bandesActives = {{ bandesActives|json_encode|raw }};
     const currentAffaireId = {{ production.affaire_id|default('null') }};
-
     function updateSuggestions() {
         const selectedFermeId = parseInt(fermeSelect.value);
         bandeSelect.innerHTML =
@@ -215,17 +211,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (b.id === currentAffaireId) {
                     option.selected = true;
                 }
-
                 bandeSelect.appendChild(option);
             });
-
         }
     }
     updateSuggestions();
     fermeSelect.addEventListener('change', function() {
         updateSuggestions();
     });
-
 });
 </script>
 

@@ -1,47 +1,98 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-<div class="container mt-4">
+<div class="container-fluid mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2>Liste des Ventes Réforme</h2>
-        <a href="{{ path('app_reforme_new') }}" class="btn btn-primary">
-            <i class="fas fa-plus"></i> Ajouter une nouvelle vente
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_reforme_situation') }}" class="btn btn-success">
+                <i class="fa fa-users"></i> Situation Clients Réforme
+            </a>
+            <a href="{{ path('app_reforme_new') }}" class="btn btn-primary">
+                <i class="fa fa-plus"></i> Ajouter une nouvelle vente
+            </a>
+        </div>
     </div>
-    
-    <table class="table table-striped mt-3">
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Client</th>
-                <th>Affaire</th>
-                <th>Tonnage</th>
-                <th>P.U (DH)</th>
-                <th>Total (DH)</th>
-                <th>Payé (DH)</th>
-                <th>Reste (DH)</th>
-                <th>Règlement</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for vente in reformes %}
+
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle mt-3">
+            <thead class="table-dark">
                 <tr>
-                    <td>{{ vente.date_vente|date('Y-m-d') }}</td>
-                    <td>{{ vente.client_nom }}</td>
-                    <td>{{ vente.affaire_nom }}</td>
-                    <td>{{ vente.nombre_sujets }} sujets / {{ vente.poids_kg }} T</td>
-                    <td>{{ vente.prix_unitaire }}</td>
-                    <td>{{ vente.montant_total }}</td>
-                    <td>{{ vente.montant_paye }}</td>
-                    <td>{{ vente.montant_total - vente.montant_paye }}</td>
-                    <td><span class="badge bg-secondary">{{ vente.type_reg_nom ?? 'Non défini' }}</span></td>
+                    <th>Date</th>
+                    <th>Client</th>
+                    <th>Ferme</th>
+                    <th>Bâtiment</th>
+                    <th>Affaire</th>
+                    <th>Sexe</th>
+                    <th class="text-end">Sujets</th>
+                    <th class="text-end">Tonnage</th>
+                    <th class="text-end">P.U (DH)</th>
+                    <th class="text-end">Total (DH)</th>
+                    <th width="130" class="text-center">Actions</th>
                 </tr>
-            {% else %} 
-                <tr>
-                    <td colspan="9" class="text-center">Aucune vente enregistrée.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for vente in reformes %}
+                    <tr>
+                        <td>{{ vente.date_vente|date('Y-m-d') }}</td>
+                        <td>{{ vente.client_nom }}</td>
+                        <td>{{ vente.feme_nom }}</td>
+                        <td>{{ vente.batiment ?? '-' }}</td>
+                        <td><span class="badge bg-info text-dark">{{ vente.affaire_nom }}</span></td>
+                        <td>
+                            {% if vente.sexe == 'M' %}
+                                <span class="badge bg-primary">Mâle</span>
+                            {% elseif vente.sexe == 'F' %}
+                                <span class="badge bg-warning text-dark">Femelle</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ vente.nombre_sujets|number_format(0, '.', ' ') }}</td>
+                        <td class="text-end">{{ vente.poids_kg|number_format(2, '.', ' ') }}</td>
+                        <td class="text-end">{{ vente.prix_unitaire|number_format(2, '.', ' ') }}</td>
+                        <td class="text-end"><strong>{{ vente.montant_total|number_format(2, '.', ' ') }}</strong></td>
+                        <td class="text-center">
+                            <a href="{{ path('app_reforme_details', {'id': vente.id}) }}" class="btn btn-info btn-sm" title="Voir">
+                                <i class="fa fa-eye"></i>
+                            </a>
+                            <a href="{{ path('app_reforme_edit', {'id': vente.id}) }}" class="btn btn-warning btn-sm" title="Modifier">
+                                <i class="fa fa-pencil"></i>
+                            </a>
+                            <form method="post" action="{{ path('app_reforme_delete', {'id': vente.id}) }}" style="display:inline-block;" onsubmit="return confirm('Voulez-vous vraiment supprimer cette vente ?');">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Supprimer">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="11" class="text-center text-muted">Aucune vente de réforme enregistrée.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            {% if reformes|length > 0 %}
+                <tfoot class="table-secondary fw-bold">
+                    <tr>
+                        <td colspan="6" class="text-end text-uppercase">Total Général (Tous les jours) :</td>
+                        <td class="text-end">{{ totaux.sujets|number_format(0, '.', ' ') }}</td>
+                        <td class="text-end">{{ totaux.tonnage|number_format(2, '.', ' ') }}</td>
+                        <td></td>
+                        <td class="text-end text-success">{{ totaux.montant|number_format(2, '.', ' ') }} DH</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            {% endif %}
+        </table>
+    </div>
 </div>
 {% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Détails du Client{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">Détails du Client</h4>
+            <a href="{{ path('app_clients_edit', {'id': client.id}) }}" class="btn btn-light btn-sm">
+                <i class="fa fa-pencil"></i> Modifier
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-4 font-weight-bold">Raison Sociale / Nom :</div>
+                <div class="col-md-8">{{ client.rs }}</div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-4 font-weight-bold">Téléphone :</div>
+                <div class="col-md-8">{{ client.phone | default('-') }}</div>
+            </div>
+            {% if client.type_client == 'repro' %}
+                {% if client.gerant %}
+                    <div class="row mb-3">
+                        <div class="col-md-4 font-weight-bold">Nom du Gérant :</div>
+                        <div class="col-md-8">{{ client.gerant }}</div>
+                    </div>
+                {% endif %}
+                {% if client.ice %}
+                    <div class="row mb-3">
+                        <div class="col-md-4 font-weight-bold">ICE :</div>
+                        <div class="col-md-8">{{ client.ice }}</div>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            <a href="{{ path('app_client_index') }}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

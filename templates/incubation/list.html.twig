@@ -31,17 +31,14 @@ Suivi d'Incubation
                             {% endfor %}
                         </select>
                     </div>
-
                     <div class="col-md-3">
                         <label for="date_debut" class="filter-label">Du :</label>
                         <input type="date" name="date_debut" id="date_debut" class="form-control" value="{{ dateDebut }}">
                     </div>
-
                     <div class="col-md-3">
                         <label for="date_fin" class="filter-label">Au :</label>
                         <input type="date" name="date_fin" id="date_fin" class="form-control" value="{{ dateFin }}">
                     </div>
-
                     <div class="col-md-3" style="padding-top: 24px;">
                         <button type="submit" class="btn btn-primary">
                             <i class="fa fa-filter"></i> Filtrer
@@ -53,7 +50,6 @@ Suivi d'Incubation
                 </div>
             </form>
         </div>
-
         {# Tableau des données #}
         <div class="row mb-3">
             <div class="col-lg-12">
@@ -85,34 +81,37 @@ Suivi d'Incubation
                                         <th style="min-width: 110px;">Actions</th>
                                     </tr>
                                 </thead>
+                                {# 1. Initialisation des totaux globaux #}
+                                {% set total_global_incub = 0 %}
+                                {% set total_global_poussins = 0 %}
+                                {% set total_global_dechet = 0 %}
+                                {% set total_global_clairs = 0 %}
                                 <tbody>
                                     {% for inc in incubations %}
                                         {% set total_incub = inc.quantite|default(1) %} 
                                         {% set total_incub_calc = total_incub > 0 ? total_incub : 1 %}
                                         {% set poussins = inc.poussins|default(0) %}
                                         {% set dechet = inc.dechet|default(0) %}
-                                        {% set oeufs_clairs = inc.oeufs_clairs|default(0) %}
-                                        
+                                        {% set oeufs_clairs = inc.oeufs_clairs|default(0) %}                                       
+                                        {# 2. Incrémentation des totaux globaux #}
+                                        {% set total_global_incub = total_global_incub + inc.quantite|default(0) %}
+                                        {% set total_global_poussins = total_global_poussins + poussins %}
+                                        {% set total_global_dechet = total_global_dechet + dechet %}
+                                        {% set total_global_clairs = total_global_clairs + oeufs_clairs %}
                                         {% set perc_p = (poussins / total_incub_calc) * 100 %}
                                         {% set perc_d = (dechet / total_incub_calc) * 100 %}
                                         {% set perc_c = (oeufs_clairs / total_incub_calc) * 100 %}
-
                                         <tr>
                                             <td>{{ inc.incub_date|date('Y-m-d') }}</td>
                                             <td>{{ inc.ferme_nom|default('-') }}</td>
                                             <td class="text-success-custom">{{ inc.quantite|number_format(0, '.', ' ') }}</td>                                           
-                                            <td>{{ inc.eclos_date|date('Y-m-d') }}</td>
-                                            
+                                            <td>{{ inc.eclos_date|date('Y-m-d') }}</td>                                           
                                             <td>{{ oeufs_clairs > 0 ? oeufs_clairs|number_format(0, '.', ' ') : '-' }}</td>
                                             <td>{{ perc_c > 0 ? perc_c|number_format(2) ~ '%' : '-' }}</td>
-
                                             <td>{{ poussins > 0 ? poussins|number_format(0, '.', ' ') : '-' }}</td>
-                                            <td class="{{ perc_p > 0 ? 'text-success-custom' : '' }}">{{ perc_p > 0 ? perc_p|number_format(2) ~ '%' : '-' }}</td>
-                                            
+                                            <td class="{{ perc_p > 0 ? 'text-success-custom' : '' }}">{{ perc_p > 0 ? perc_p|number_format(2) ~ '%' : '-' }}</td>                                    
                                             <td>{{ dechet > 0 ? dechet|number_format(0, '.', ' ') : '-' }}</td>
-                                            <td class="{{ perc_d > 0 ? 'text-danger-custom' : '' }}">{{ perc_d > 0 ? perc_d|number_format(2) ~ '%' : '-' }}</td>
-                                            
-                                          
+                                            <td class="{{ perc_d > 0 ? 'text-danger-custom' : '' }}">{{ perc_d > 0 ? perc_d|number_format(2) ~ '%' : '-' }}</td>                            
                                             <td style="text-align: left; font-size: 13px; font-weight: bold;">
                                                 {% if inc.details_ventes %}
                                                     {{ inc.details_ventes }}
@@ -121,13 +120,43 @@ Suivi d'Incubation
                                                 {% endif %}
                                             </td>                                         
                                             <td class="action-btns">
-                                                <a href="{{ path('app_incubation_eclosion', {'id': inc.id}) }}" class="btn btn-xs btn-default" title="Saisir Éclosion"><i class="fa fa-edit"></i></a>
-                                                <a href="{{ path('app_vente_facture', {'id': inc.id}) }}" target="_blank" class="btn btn-sm btn-primary">
-                                                <a href="{{ path('app_incubation_reglement', {'id': inc.id}) }}" class="btn btn-xs btn-primary" title="Saisir Règlement"><i class="fa fa-money"></i></a>
-                                                
+                                                <a href="{{ path('app_incubation_eclosion', {'id': inc.id}) }}" class="btn btn-xs btn-default" title="Saisir Éclosion">
+                                                    <i class="fa fa-edit"></i>
+                                                </a>                                                                 
+                                              {# Bouton Facture Word par Client (Bootstrap 5) #}
+                                                {% if inc.clients_list is defined and inc.clients_list|length > 0 %}
+                                                    {% if inc.clients_list|length == 1 %}
+                                                        <a href="{{ path('app_incubation_facture_word', {'incubId': inc.id, 'clientId': inc.clients_list[0].client_id}) }}" class="btn btn-xs btn-primary" title="Télécharger Facture Word">
+                                                            <i class="fa fa-file-word-o"></i>
+                                                        </a>
+                                                    {% else %}
+                                                        <div class="btn-group" style="display:inline-block;">
+                                                            <button type="button" class="btn btn-xs btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Télécharger Facture Word par Client">
+                                                                <i class="fa fa-file-word-o"></i>
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                                                <li><h6 class="dropdown-header">Choisir le client :</h6></li>
+                                                                {% for cl in inc.clients_list %}
+                                                                    <li>
+                                                                        <a class="dropdown-item" href="{{ path('app_incubation_facture_word', {'incubId': inc.id, 'clientId': cl.client_id}) }}">
+                                                                            <i class="fa fa-file-word-o text-primary me-2"></i> {{ cl.rs }}
+                                                                        </a>
+                                                                    </li>
+                                                                {% endfor %}
+                                                            </ul>
+                                                        </div>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="btn btn-xs btn-default disabled" title="Aucune vente"><i class="fa fa-file-word-o text-muted"></i></span>
+                                                {% endif %}                                              
+                                                <a href="{{ path('app_incubation_reglement', {'id': inc.id}) }}" class="btn btn-xs btn-primary" title="Saisir Règlement">
+                                                    <i class="fa fa-money"></i>
+                                                </a>                                               
                                                 <form method="post" action="{{ path('app_incubation_delete', {'id': inc.id}) }}" style="display:inline-block" onsubmit="return confirm('Voulez-vous vraiment supprimer cette incubation ?');">
                                                     <input type="hidden" name="_token" value="{{ csrf_token('delete_incub_' ~ inc.id) }}">
-                                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer"><i class="fa fa-trash"></i></button>
+                                                    <button type="submit" class="btn btn-xs btn-danger" title="Supprimer">
+                                                        <i class="fa fa-trash"></i>
+                                                    </button>
                                                 </form>
                                             </td>
                                         </tr>
@@ -137,6 +166,24 @@ Suivi d'Incubation
                                         </tr>
                                     {% endfor %}
                                 </tbody>
+                                {# 3. Affichage de la ligne des totaux à la fin du tableau #}
+                                {% if incubations|length > 0 %}
+                                    {% set global_incub_calc = total_global_incub > 0 ? total_global_incub : 1 %}
+                                    <tfoot style="background-color: #e5e6e7; font-weight: bold;">
+                                        <tr>
+                                            <td colspan="2" class="text-right">Total (Sélection) :</td>
+                                            <td class="text-success-custom">{{ total_global_incub|number_format(0, '.', ' ') }}</td>
+                                            <td></td>                  
+                                            <td>{{ total_global_clairs|number_format(0, '.', ' ') }}</td>
+                                            <td>{{ ((total_global_clairs / global_incub_calc) * 100)|number_format(2) }}%</td>              
+                                            <td>{{ total_global_poussins|number_format(0, '.', ' ') }}</td>
+                                            <td class="text-success-custom">{{ ((total_global_poussins / global_incub_calc) * 100)|number_format(2) }}%</td>                         
+                                            <td>{{ total_global_dechet|number_format(0, '.', ' ') }}</td>
+                                            <td class="text-danger-custom">{{ ((total_global_dechet / global_incub_calc) * 100)|number_format(2) }}%</td>                   
+                                            <td colspan="2"></td> 
+                                        </tr>
+                                    </tfoot>
+                                {% endif %}
                             </table>
                         </div>
                     </div>

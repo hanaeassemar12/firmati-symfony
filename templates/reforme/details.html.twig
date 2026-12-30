@@ -1,0 +1,100 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Détails de la vente de Réforme{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2><i class="fa fa-file-text-o"></i> Détails de la Vente Réforme</h2>
+        <div>
+            <a href="{{ path('app_reforme_edit', {'id': reforme.id}) }}" class="btn btn-warning">
+                <i class="fa fa-pencil"></i> Modifier
+            </a>
+            <a href="{{ path('app_reforme_index') }}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Informations Générales</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <strong>Date de Vente :</strong>
+                    <p class="text-muted">{{ reforme.date_vente|date('d/m/Y') }}</p>
+                </div>
+                <div class="col-md-4">
+                    <strong>Client :</strong>
+                    <p class="text-muted">{{ reforme.client_nom ?? '-' }}</p>
+                </div>
+                <div class="col-md-4">
+                    <strong>Ferme / Bande / Bâtiment :</strong>
+                    <p class="text-muted">
+                        {{ reforme.ferme_nom ?? '-' }} ({{ reforme.code_bande ?? '-' }})
+                        — Bâtiment : {{ reforme.batiment ?? '-' }}
+                        — Sexe : {{ reforme.sexe == 'M' ? 'Mâle' : (reforme.sexe == 'F' ? 'Femelle' : '-') }}
+                    </p>
+                </div>
+            </div>
+            <hr>
+            <h5 class="text-primary mb-3">Détails Quantités & Montants</h5>
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <strong>Nombre de Sujets :</strong>
+                    <p class="text-muted">{{ reforme.nombre_sujets|number_format(0, '.', ' ') }} sujets</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Poids / Tonnage :</strong>
+                    <p class="text-muted">{{ reforme.poids_kg }} T</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Prix Unitaire :</strong>
+                    <p class="text-muted">{{ reforme.prix_unitaire|number_format(2, '.', ' ') }} DH</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Montant Total :</strong>
+                    <p class="fw-bold text-success">{{ reforme.montant_total|number_format(2, '.', ' ') }} DH</p>
+                </div>
+            </div>
+            <hr>
+            <h5 class="text-primary mb-3">Règlement & Paiement</h5>
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <strong>Montant Payé :</strong>
+                    <p class="text-success fw-bold">{{ reforme.montant_paye|number_format(2, '.', ' ') }} DH</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Reste à Payer :</strong>
+                    <p class="text-danger fw-bold">{{ (reforme.montant_total - reforme.montant_paye)|number_format(2, '.', ' ') }} DH</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Mode de Règlement :</strong>
+                    <p><span class="badge bg-info text-dark">{{ reforme.mode_reglement_nom ?? 'Non défini' }}</span></p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Compte / Destination :</strong>
+                    <p class="text-muted">{{ reforme.compte_destination ?? '-' }}</p>
+                </div>
+            </div>
+            {% if reforme.type_reg in [2, 3] %}
+                <div class="row bg-light p-3 rounded border">
+                    <div class="col-md-4">
+                        <strong>N° Chèque / Effet :</strong>
+                        <p class="mb-0 text-muted">{{ reforme.num_piece ?? '-' }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Date d'échéance :</strong>
+                        <p class="mb-0 text-muted">{{ reforme.date_echeance ? reforme.date_echeance|date('d/m/Y') : '-' }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Endossé à (Fournisseur) :</strong>
+                        <p class="mb-0 text-muted">{{ reforme.fournisseur_nom ?? '-' }}</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

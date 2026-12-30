@@ -13,21 +13,21 @@ class SituationClientPoussinController extends AbstractController
     #[Route('/situation-clients-poussins', name: 'app_situation_clients_poussins')]
     public function index(Request $request, Connection $connection): Response
     {
-        $clientId = $request->query->get('client_id');
-        $fermeId = $request->query->get('ferme_id');
+        $clientId  = $request->query->get('client_id');
+        $fermeId   = $request->query->get('ferme_id');
         $dateDebut = $request->query->get('date_debut');
-        $dateFin = $request->query->get('date_fin');
+        $dateFin   = $request->query->get('date_fin');
 
         $sql = "SELECT 
-                    v.id, 
+                    MAX(v.id) as id, 
                     v.incub_id, 
                     c.id as client_id,
                     c.rs as client_nom, 
-                    i.incub_date as date_vente, 
+                    i.eclos_date as date_vente, 
                     a.ferme_id,
-                    v.quantite, 
-                    v.prix_unitaire,
-                    v.total_ligne as montant_total,
+                    SUM(v.quantite) as quantite, 
+                    AVG(v.prix_unitaire) as prix_unitaire,
+                    SUM(v.total_ligne) as montant_total,
                     COALESCE((
                         SELECT SUM(r.montant) 
                         FROM incub_reglement r 
@@ -40,61 +40,108 @@ class SituationClientPoussinController extends AbstractController
                 WHERE i.societe_id = 2";
 
         $params = [];
-
         if (!empty($clientId)) {
             $sql .= " AND c.id = :client_id";
-            $params['client_id'] = $clientId;
+            $params['client_id'] = (int) $clientId;
         }
         if (!empty($fermeId)) {
             $sql .= " AND a.ferme_id = :ferme_id";
-            $params['ferme_id'] = $fermeId;
+            $params['ferme_id'] = (int) $fermeId;
         }
         if (!empty($dateDebut)) {
-            $sql .= " AND i.incub_date >= :date_debut";
+            $sql .= " AND i.eclos_date >= :date_debut";
             $params['date_debut'] = $dateDebut;
         }
         if (!empty($dateFin)) {
-            $sql .= " AND i.incub_date <= :date_fin";
+            $sql .= " AND i.eclos_date <= :date_fin";
             $params['date_fin'] = $dateFin;
         }
-
-        $sql .= " ORDER BY i.incub_date DESC";
+        $sql .= " GROUP BY v.incub_id, c.id, c.rs, i.eclos_date, a.ferme_id";
+        $sql .= " ORDER BY i.eclos_date DESC";
 
         $clientsSituation = $connection->fetchAllAssociative($sql, $params);
 
-        $totalMontantGlobal = 0;
-        $totalPayeGlobal = 0;
-        $totalResteGlobal = 0;
+        $totalMontantGlobal = 0.0;
+        $totalPayeGlobal    = 0.0;
+        $totalResteGlobal   = 0.0;
+        $recapMap           = [];
+        $today              = new \DateTimeImmutable('today');
 
         foreach ($clientsSituation as &$item) {
-            $item['reste_a_payer'] = $item['montant_total'] - $item['montant_paye'];
-            $totalMontantGlobal += $item['montant_total'];
-            $totalPayeGlobal += $item['montant_paye'];
-            $totalResteGlobal += $item['reste_a_payer'];
+            $montantTotal = (float) ($item['montant_total'] ?? 0);
+            $montantPaye  = (float) ($item['montant_paye'] ?? 0);
+            $reste        = $montantTotal - $montantPaye;
+            $resteCredit  = max(0.0, $reste);
+
+            $echeanceEstimee = null;
+            $depasse60Jours   = false;
+            if (!empty($item['date_vente'])) {
+                try {
+                    $dateEclosion    = new \DateTimeImmutable((string) $item['date_vente']);
+                    $echeanceEstimee = $dateEclosion->modify('+60 days');
+                    $depasse60Jours   = ($echeanceEstimee < $today) && ($resteCredit > 0.009);
+                } catch (\Exception) {
+                    $echeanceEstimee = null;
+                }
+            }
+
+            $item['reste_a_payer']    = $reste;
+            $item['echeance_60j']     = $echeanceEstimee ? $echeanceEstimee->format('Y-m-d') : null;
+            $item['depasse_60_jours'] = $depasse60Jours;
+
+            $totalMontantGlobal += $montantTotal;
+            $totalPayeGlobal    += $montantPaye;
+            $totalResteGlobal   += $resteCredit;
+
+            $cid = (int) $item['client_id'];
+            if (!isset($recapMap[$cid])) {
+                $recapMap[$cid] = [
+                    'client_id'      => $cid,
+                    'client_nom'     => $item['client_nom'],
+                    'montant_total'  => 0.0,
+                    'montant_paye'   => 0.0,
+                    'reste_credit'   => 0.0,
+                    'nb_lignes'      => 0,
+                    'depasse_60_j'   => false,
+                ];
+            }
+            $recapMap[$cid]['montant_total'] += $montantTotal;
+            $recapMap[$cid]['montant_paye']  += $montantPaye;
+            $recapMap[$cid]['reste_credit']  += $resteCredit;
+            $recapMap[$cid]['nb_lignes']     += 1;
+            if ($depasse60Jours) {
+                $recapMap[$cid]['depasse_60_j'] = true;
+            }
         }
+        unset($item);
+
+        $recapClients = array_values($recapMap);
+        usort($recapClients, static fn(array $a, array $b): int => strcmp((string) $a['client_nom'], (string) $b['client_nom']));
+
         $clients = $connection->fetchAllAssociative("SELECT id, rs FROM client WHERE societe_id = 2 AND type_client = 'repro' ORDER BY rs ASC");
-        $fermes = $connection->fetchAllAssociative("SELECT id, nom FROM ferme WHERE societe_id = 2 AND type_ferme = 2 ORDER BY nom ASC");
+        $fermes  = $connection->fetchAllAssociative("SELECT id, nom FROM ferme WHERE societe_id = 2 AND type_ferme = 2 ORDER BY nom ASC");
 
         return $this->render('situation/clients_poussins.html.twig', [
             'clientsSituation' => $clientsSituation,
-            'clients' => $clients,
-            'fermes' => $fermes,
+            'recapClients'     => $recapClients,
+            'clients'          => $clients,
+            'fermes'           => $fermes,
             'menuindex'        => 11,
-             'notifFlag'      => false,
-             'notifTitre'      => '',
-             'notifMsg'      => '',
-              'notifType'      => 's',
+            'notifFlag'        => false,
+            'notifTitre'       => '',
+            'notifMsg'         => '',
+            'notifType'        => 's',
             'totals' => [
                 'montant' => $totalMontantGlobal,
-                'paye' => $totalPayeGlobal,
-                'reste' => $totalResteGlobal
+                'paye'    => $totalPayeGlobal,
+                'reste'   => $totalResteGlobal,
             ],
             'filters' => [
-                'client_id' => $clientId,
-                'ferme_id' => $fermeId,
+                'client_id'  => $clientId,
+                'ferme_id'   => $fermeId,
                 'date_debut' => $dateDebut,
-                'date_fin' => $dateFin,
-            ]
+                'date_fin'   => $dateFin,
+            ],
         ]);
     }
 }

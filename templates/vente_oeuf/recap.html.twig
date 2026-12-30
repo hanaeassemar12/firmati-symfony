@@ -11,7 +11,6 @@
                     <h5><i class="fa fa-chart-bar text-success"></i> Tableau Récapitulatif des Ventes</h5>
                 </div>
                 <div class="ibox-content">
-                    <!-- Formulaire de Filtre -->
                     <form method="GET" class="mb-4">
                         <div class="row">
                             <div class="col-md-4">
@@ -63,8 +62,9 @@
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover">
                             <thead>
-                                <tr class="bg-success text-white text-center">
+                                <tr class="bg-success text-black text-center">
                                     <th>Date</th>
+                                    <th>Ferme</th> 
                                     <th>Client</th>
                                     <th>Quantité Œufs</th>
                                     <th>Prix Unitaire</th>
@@ -75,6 +75,7 @@
                                 {% for row in recapData %}
                                 <tr>
                                     <td class="text-center">{{ row.date_vente|date('d/m/Y') }}</td>
+                                    <td class="text-center"><span class="badge badge-info">{{ row.ferme_nom ?? 'Non spécifiée' }}</span></td> 
                                     <td>{{ row.client_nom }}</td>
                                     <td class="text-center font-weight-bold text-success">{{ row.quantite|number_format(0, '.', ' ') }}</td>
                                     <td class="text-center">{{ row.prix_unitaire }} DH</td>
@@ -82,7 +83,7 @@
                                 </tr>
                                 {% else %}
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted">Aucune donnée trouvée pour cette période / ferme.</td>
+                                    <td colspan="6" class="text-center text-muted">Aucune donnée trouvée pour cette période / ferme.</td> 
                                 </tr>
                                 {% endfor %}
                             </tbody>

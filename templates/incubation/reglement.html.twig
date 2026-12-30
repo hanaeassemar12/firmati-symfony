@@ -23,6 +23,7 @@
             </a>
         </div>
     </div> 
+
     <div class="row">
         <div class="col-lg-12">
             <div class="ibox float-e-margins">
@@ -119,7 +120,6 @@
                             Enregistrer un nouveau versement
                         </h4>
                         <form method="POST">
-                            {#TOKEN CSRF SECURITY #}
                             <input type="hidden" name="_token" value="{{ csrf_token('add_reglement_' ~ inc.id) }}">
                             <div class="row">
                                 <div class="col-md-3">
@@ -156,7 +156,7 @@
                                         <input type="date" name="date_reglement" class="form-control" value="{{ 'now'|date('Y-m-d') }}" required>
                                     </div>
                                 </div>
-                            </div>
+                            </div>              
                             <div id="extra_fields" style="display: none;" class="row mt-2">
                                 <div class="col-md-3">
                                     <div class="form-group">
@@ -211,7 +211,7 @@
                             Ce lot est totalement payé.
                         </div>
                     {% endif %}
-                    <hr>     
+                    <hr>      
                     {# -- 4. HISTORIQUE DES PAIEMENTS -- #}
                     <h4>
                         <i class="fas fa-history"></i>
@@ -222,22 +222,33 @@
                             <thead style="background-color:#cfe2f3;">
                                 <tr>
                                     <th>Date Règlement</th>
+                                    <th>Date Échéance</th>
                                     <th>Client</th>
                                     <th>Mode de Paiement</th>
                                     <th>Note / Référence</th>
                                     <th>Montant Reçu</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for h in historique %}
                                     <tr>
                                         <td>{{ h.date_reglement|date('d/m/Y') }}</td>
+                                        <td>
+                                            {% if h.date_echeance is defined and h.date_echeance %}
+                                                <span class="label label-warning" style="background-color: #f8ac59;">
+                                                    {{ h.date_echeance|date('d/m/Y') }}
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
                                         <td class="font-weight-bold">{{ h.client_nom|default('Inconnu') }}</td>
                                         <td>
                                             <span class="label label-info">
                                                 {{ h.mode_paiement }}
                                             </span>
-                                        </td>               
+                                        </td>                
                                         <td class="text-left">
                                             {{ h.note|default('') }}
                                             {% if h.num_piece is defined and h.num_piece %}
@@ -247,16 +258,27 @@
                                                 <span class="label label-default" style="margin-left: 5px;">{{ h.compte_destination }}</span>
                                             {% endif %}
                                         </td>
-
                                         <td class="font-weight-bold text-success">
                                             {{ h.montant|number_format(2, '.', ' ') }} DH
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <button type="button" class="btn btn-xs btn-warning" data-toggle="modal" data-target="#editReglementModal{{ h.id }}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                
+                                                <form method="POST" action="{{ path('app_incubation_reglement_delete', {'id': h.id}) }}" style="display:inline-block;" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce règlement ?');">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_reglement_' ~ h.id) }}">
+                                                    <button type="submit" class="btn btn-xs btn-danger">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </td>
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="5">
-                                            Aucun versement reçu pour le moment.
-                                        </td>
+                                        <td colspan="7">Aucun règlement enregistré.</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
@@ -267,20 +289,141 @@
         </div>
     </div>
 </div>
+{% for h in historique %}
+    <div class="modal fade text-left" id="editReglementModal{{ h.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <form method="POST" action="{{ path('app_incubation_reglement_edit', {'id': h.id}) }}">
+                    <div class="modal-header">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                        <h4 class="modal-title">Modifier le Règlement #{{ h.id }}</h4>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="_token" value="{{ csrf_token('edit_reglement_' ~ h.id) }}">
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Client</label>
+                                    <select name="client_id" class="form-control" required>
+                                        {% for c in clientsAcheteurs %}
+                                            <option value="{{ c.id }}" {% if c.id == h.client_id %}selected{% endif %}>{{ c.rs }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Mode de paiement</label>
+                                    <select name="mode_paiement" class="form-control mode-paiement-edit" data-target="extraEdit{{ h.id }}" required>
+                                        <option value="Espèce" {% if h.mode_paiement == 'Espèce' %}selected{% endif %}>Espèce</option>
+                                        <option value="Chèque" {% if h.mode_paiement == 'Chèque' %}selected{% endif %}>Chèque</option>
+                                        <option value="Effet" {% if h.mode_paiement == 'Effet' %}selected{% endif %}>Effet</option>
+                                        <option value="Virement" {% if h.mode_paiement == 'Virement' %}selected{% endif %}>Virement</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Montant (DH)</label>
+                                    <input type="number" step="0.01" name="montant" class="form-control" value="{{ h.montant }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Date règlement</label>
+                                    <input type="date" name="date_reglement" class="form-control" value="{{ h.date_reglement|date('Y-m-d') }}" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="extraEdit{{ h.id }}" class="row" style="display: {% if h.mode_paiement == 'Chèque' or h.mode_paiement == 'Effet' %}flex{% else %}none{% endif %};">
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Compte / Destination</label>
+                                    <select name="compte_destination" class="form-control">
+                                        <option value="CND" {% if h.compte_destination == 'CND' %}selected{% endif %}>CND</option>
+                                        <option value="Agro" {% if h.compte_destination == 'Agro' %}selected{% endif %}>Agro</option>
+                                        <option value="Fellah" {% if h.compte_destination == 'Fellah' %}selected{% endif %}>Compte Fellah</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>N° Chèque / Effet</label>
+                                    <input type="text" name="num_piece" class="form-control" value="{{ h.num_piece|default('') }}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Date d'échéance</label>
+                                    <input type="date" name="date_echeance" class="form-control" value="{{ h.date_echeance ? h.date_echeance|date('Y-m-d') : '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Endosser à</label>
+                                    <select name="fournisseur_id" class="form-control">
+                                        <option value="">-- Aucun --</option>
+                                        {% for f in fournisseurs|default([]) %}
+                                            <option value="{{ f.id }}" {% if h.fournisseur_id is defined and f.id == h.fournisseur_id %}selected{% endif %}>{{ f.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Note / Référence</label>
+                                    <input type="text" name="note" class="form-control" value="{{ h.note|default('') }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}
 
+{% block javascripts %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    var modeSelect = document.getElementById('mode_paiement');
-    if (modeSelect) {
-        modeSelect.addEventListener('change', function() {
-            var extraFields = document.getElementById('extra_fields');
-            if (this.value === 'Chèque' || this.value === 'Effet') {
-                extraFields.style.display = 'flex';
-            } else {
-                extraFields.style.display = 'none';
-            }
+    document.addEventListener('DOMContentLoaded', function () {
+        // Toggle pour le formulaire principal d'ajout
+        const modePaiementSelect = document.getElementById('mode_paiement');
+        const extraFields = document.getElementById('extra_fields');
+        if (modePaiementSelect) {
+            modePaiementSelect.addEventListener('change', function () {
+                if (this.value === 'Chèque' || this.value === 'Effet') {
+                    extraFields.style.display = 'flex';
+                } else {
+                    extraFields.style.display = 'none';
+                }
+            });
+        }
+        // Toggle pour les formulaires d'édition dans les modales
+        document.querySelectorAll('.mode-paiement-edit').forEach(function (select) {
+            select.addEventListener('change', function () {
+                const targetId = this.getAttribute('data-target');
+                const targetDiv = document.getElementById(targetId);
+                if (targetDiv) {
+                    if (this.value === 'Chèque' || this.value === 'Effet') {
+                        targetDiv.style.display = 'flex';
+                    } else {
+                        targetDiv.style.display = 'none';
+                    }
+                }
+            });
         });
-    }
-});
+    });
 </script>
 {% endblock %}

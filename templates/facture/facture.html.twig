@@ -2,78 +2,137 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Facture N° F{{ vente.id }}-{{ vente.date|date('Y') }}</title>
+    <title>Facture N° F{{ vente.incub_date|date('Y') }}-{{ vente.incub_date|date('m') }}-{{ "%03d"|format(vente.id) }}</title>
     <style>
-        body { font-family: Arial,sans-serif; padding: 40px; color: #333; font-size: 14px; }
-        .header-top { display: flex; justify-content: space-between; margin-bottom: 30px; }
-        .client-info { text-align: right; font-weight: bold; line-height: 1.5; }
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 50px 40px; 
+            color: #333; 
+            font-size: 13px; 
+            margin: 0; 
+        }        
+        .page-container { 
+            position: relative; 
+            min-height: 85vh; 
+            padding-top: 40px;   
+            padding-bottom: 90px; 
+            box-sizing: border-box; 
+        }      
+        /* En-tête de la société  */
+        .company-header { 
+            text-align: center; 
+            border-bottom: 2px solid #333; 
+            padding-bottom: 15px; 
+            margin-bottom: 35px; 
+        }
+        .company-name { font-size: 24px; font-weight: bold; font-style: italic; letter-spacing: 1px; }
+        .company-slogan { font-size: 13px; font-weight: bold; color: #555; margin-top: 6px; }
+        .header-top { display: flex; justify-content: space-between; margin-bottom: 25px; }
+        .client-info { text-align: right; font-weight: bold; line-height: 1.4; }        
         table.invoice-table { width: 100%; border-collapse: collapse; margin-top: 20px; margin-bottom: 20px; }
-        table.invoice-table th, table.invoice-table td { border: 1px solid #ddd; padding: 10px; text-align: center; }
-        table.invoice-table th { background-color: #f8f9fa; }
-        .objet { margin-bottom: 20px; font-weight: bold; }
-        .totals { width: 45%; float: right; margin-top: 10px; }
+        table.invoice-table th, table.invoice-table td { border: 1px solid #ddd; padding: 9px; text-align: center; }
+        table.invoice-table th { background-color: #f8f9fa; }       
+        .objet { margin-bottom: 20px; font-weight: bold; }       
+        .totals { width: 45%; float: right; margin-top: 15px; }
         .totals table { width: 100%; border-collapse: collapse; }
-        .totals th, .totals td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        .arrete { clear: both; padding-top: 40px; font-weight: bold; }
+        .totals th, .totals td { border: 1px solid #ddd; padding: 7px; text-align: left; }        
+        .arrete { clear: both; padding-top: 30px; font-weight: bold; }
+        /* Pied de page officiel  */
+        .company-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 10.5px;
+            color: #444;
+            border-top: 1px solid #ccc;
+            padding-top: 12px;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body>
-    <div class="header-top">
-        <div>
-            <h2>FACTURE</h2>
-            <p><strong>Date :</strong> {{ vente.date|date('d-m-Y') }}</p>
-            <p><strong>N° Facture :</strong> F{{ vente.id }}-{{ vente.date|date('Y') }}</p>
+    <div class="page-container">
+        <!-- En-tête Société -->
+        <div class="company-header">
+            <div class="company-name">C & E POUSSIN SARL </div>
+            <div class="company-slogan">PRODUCTION AVICOLE</div>
         </div>
-        <div class="client-info">
-            <p>CLIENT : {{ vente.client_nom|default('-')|upper }}</p>
-            <p>Numéro de Tél : {{ vente.client_tel|default('-') }}</p>
-        </div>
-    </div>
-    <table class="invoice-table">
-        <thead>
-            <tr>
-                <th>Description</th>
-                <th>Ferme</th>
-                <th>Quantité</th>
-                <th>Prix Unitaire HT</th>
-                <th>Total HT</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{{ vente.description|default('POUSSIN ROSS 308') }}</td>
-                <td>{{ vente.ferme_nom|default('CHERIKAT') }}</td>
-                <td>{{ vente.quantite|number_format(0, '.', ' ') }}</td>
-                <td>{{ vente.prixunitaire|number_format(2, '.', '') }}</td>
-                <td>{{ vente.total_ht|number_format(2, '.', '') }}</td>
-            </tr>
-        </tbody>
-    </table>
-    <div class="objet">
-        Objet : POUSSIN 1ER JOUR
-    </div>
-    <div class="totals">
-        <table>
-            <tr>
-                <th>Montant Total HT</th>
-                <td>{{ vente.total_ht|number_format(2, '.', '') }} Dhs</td>
-            </tr>
-            <tr>
-                <th>Total TVA</th>
-                <td>0</td>
-            </tr>
-            <tr>
-                <th>Montant Total HT</th>
-                <td><strong>{{ vente.total_ht|number_format(2, '.', '') }} Dhs</strong></td>
-            </tr>
+        <div class="header-top">
+            <div>
+                <h2>FACTURE</h2>
+                <p><strong>Date :</strong> {{ vente.incub_date|date('d-m-Y') }}</p>
+                <p><strong>N° Facture :</strong> F{{ vente.incub_date|date('Y') }}-{{ vente.incub_date|date('m') }}-{{ "%03d"|format(vente.id) }}</p>
+            </div>
+            <div class="client-info">
+                <p>CLIENT : {{ vente.client_nom|default('-')|upper }}</p>
+                <p>Numéro de Tél : {{ vente.client_tel|default('-') }}</p>
+            </div>
+        </div>   
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Ferme</th>
+                    <th>Quantité</th>
+                    <th>Prix Unitaire HT</th>
+                    <th>Total HT</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        POUSSIN 1ER JOUR 
+                        {% if vente.is_vaccine == 1 %} (Vacciné) {% endif %}
+                    </td>
+                    <td>{{ vente.ferme_nom|default('CHERIKAT') }}</td>
+                    <td>{{ vente.quantite|number_format(0, '.', ' ') }}</td>
+                    <td>{{ vente.prix_unitaire|number_format(2, '.', '') }}</td>
+                    <td>{{ (vente.quantite * vente.prix_unitaire)|number_format(2, '.', '') }}</td>
+                </tr>
+                {% if vente.frais_vaccin > 0 %}
+                <tr>
+                    <td>Frais de Vaccination</td>
+                    <td>-</td>
+                    <td>1</td>
+                    <td>{{ vente.frais_vaccin|number_format(2, '.', '') }}</td>
+                    <td>{{ vente.frais_vaccin|number_format(2, '.', '') }}</td>
+                </tr>
+                {% endif %}
+            </tbody>
         </table>
+        <div class="objet">
+            Objet : Vente de poussins et prestations d'incubation
+        </div>
+        <div class="totals">
+            <table>
+                <tr>
+                    <th>Montant Total HT</th>
+                    <td>{{ montant_total_net|number_format(2, '.', '') }} Dhs</td>
+                </tr>
+                <tr>
+                    <th>Total TVA</th>
+                    <td>0.00</td>
+                </tr>
+                <tr>
+                    <th>Montant Net à Payer</th>
+                    <td><strong>{{ montant_total_net|number_format(2, '.', '') }} Dhs</strong></td>
+                </tr>
+            </table>
+        </div>
+        <div class="arrete">
+            <p>Arrêté la présente facture à la somme de :</p>
+            <p style="text-transform: capitalize;">
+                {{ total_en_lettres }}
+            </p>
+        </div>
+        <!-- Pied de page officiel -->
+        <div class="company-footer">
+            SARL au capital de 1.000.000,00 Dhs<br>
+            Siège sociale : Résidence Dyar OS Bloc C2 Imm M2 Appt 01 Hssaine SALE<br>
+            TP : 26600097 - RC : 37309 - IF : 53552875 - ICE : 003200881000012 - CNSS : 3640671 - Tél : 0666723780
+        </div>
     </div>
-    <div class="arrete">
-        <p>Arrêté la présente facture à la somme de :</p>
-        <p style="text-transform: capitalize;">
-            {{ total_en_lettres|lower }} dirhams
-        </p>
-    </div>
-
 </body>
 </html>

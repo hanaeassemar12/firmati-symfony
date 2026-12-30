@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier le Client{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-warning text-dark">
+            <h4 class="mb-0">Modifier le Client</h4>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ path('app_client_update', {'id': client.id}) }}">
+                <div class="mb-3">
+                    <label for="rs" class="form-label font-weight-bold">Raison Sociale / Nom :</label>
+                    <input type="text" id="rs" name="rs" class="form-control" value="{{ client.rs }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="phone" class="form-label font-weight-bold">Téléphone :</label>
+                    <input type="text" id="phone" name="phone" class="form-control" value="{{ client.phone }}">
+                </div>
+                {% if client.type_client == 'repro' %}
+                    <div class="mb-3">
+                        <label for="gerant" class="form-label font-weight-bold">Nom du Gérant :</label>
+                        <input type="text" id="gerant" name="gerant" class="form-control" value="{{ client.gerant }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="ice" class="form-label font-weight-bold">ICE :</label>
+                        <input type="text" id="ice" name="ice" class="form-control" value="{{ client.ice }}">
+                    </div>
+                {% endif %}
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{{ path('app_client_index') }}" class="btn btn-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-warning">Mettre à jour</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

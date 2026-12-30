@@ -4,62 +4,137 @@
 <div class="container mt-4">
     <h2>Ajouter une nouvelle vente Réforme</h2>
     <form action="{{ path('app_reforme_new') }}" method="POST" class="mt-3">
-        <div class="mb-3">
-            <label class="form-label">Date:</label>
-            <input type="date" name="date_vente" class="form-control" required>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Date :</label>
+                <input type="date" name="date_vente" class="form-control" value="{{ "now"|date("Y-m-d") }}" required>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Client :</label>
+                <select name="client_id" class="form-control" required>
+                    <option value="">-- Choisir un client --</option>
+                    {% for client in clients %}
+                        <option value="{{ client.id }}">{{ client.rs }}</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">Client:</label>
-            <select name="client_id" class="form-control" required>
-                <option value="">-- Choisir un client --</option>
-                {% for client in clients %}
-                    <option value="{{ client.id }}">{{ client.rs }}</option>
-                {% endfor %}
-            </select>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Ferme :</label>
+                <select name="ferme_id" id="ferme_select" class="form-control" required>
+                    <option value="">Sélectionner une ferme...</option>
+                    {% for ferme in fermes %}
+                        <option value="{{ ferme.id }}">{{ ferme.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Bande Active :</label>
+                <select name="affaire_id" id="bande_select" class="form-control" required disabled>
+                    <option value="">Choisir la bande</option>
+                </select>
+                <small id="bande_help" class="text-muted">Sélectionnez d'abord une ferme.</small>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">Affaire (Bande):</label>
-            <select name="affaire_id" class="form-control" required>
-                <option value="">-- Choisir une affaire --</option>
-                {% for affaire in affaires %}
-                    <option value="{{ affaire.id }}">{{ affaire.reference }}</option>
-                {% endfor %}
-            </select>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Sexe :</label>
+                <select name="sexe" class="form-control" required>
+                    <option value="">-- Choisir le sexe --</option>
+                    <option value="F">Femelle</option>
+                    <option value="M">Mâle</option>
+                </select>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Bâtiment :</label>
+                <input type="text" name="batiment" list="batiment_list" class="form-control" placeholder="Ex : B1, B2...">
+                <datalist id="batiment_list">
+                    <option value="B1">
+                    <option value="B2">
+                    <option value="B3">
+                    <option value="B4">
+                </datalist>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">Nombre Sujets:</label>
-            <input type="number" name="nombre_sujets" class="form-control" required>
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <label class="form-label">Nombre Sujets :</label>
+                <input type="number" name="nombre_sujets" class="form-control" required>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">Tonnage (Kg/Tonne) :</label>
+                <input type="number" step="0.01" name="poids_kg" id="poids_kg" class="form-control" required>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">Prix Unitaire (DH) :</label>
+                <input type="number" step="0.01" name="prix_unitaire" id="prix_unitaire" class="form-control" required>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">Montant Total (DH) :</label>
+                <input type="text" id="montant_total_preview" class="form-control bg-light fw-bold text-success" value="0.00" readonly tabindex="-1">
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">Tonnage:</label>
-            <input type="number" step="0.01" name="poids_kg" class="form-control" required>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Prix Unitaire:</label>
-            <input type="number" step="0.01" name="prix_unitaire" class="form-control" required>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Montant Payé:</label>
-            <input type="number" step="0.01" name="montant_paye" class="form-control" required>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Type de Règlement:</label>
-            <select name="type_reg" class="form-control" required>
-                <option value="">-- Choisir le type de règlement --</option>
-                {% for type in types_operation %}
-                    <option value="{{ type.id }}">{{ type.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <button type="submit" class="btn btn-primary mt-2"><i class="fa fa-save"></i> Enregistrer</button>
+        <a href="{{ path('app_reforme_index') }}" class="btn btn-secondary mt-2">Annuler</a>
     </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fermeSelect = document.getElementById('ferme_select');
+    const bandeSelect = document.getElementById('bande_select');
+    const bandeHelp = document.getElementById('bande_help');
+    const bandesActives = {{ bandesActives|json_encode|raw }};
+
+    if (fermeSelect) {
+        fermeSelect.addEventListener('change', function () {
+            const fermeId = parseInt(this.value);
+            bandeSelect.innerHTML = '<option value="">Sélectionner une bande</option>';
+
+            if (!fermeId) {
+                bandeSelect.disabled = true;
+                bandeHelp.innerText = "Sélectionnez d'abord une ferme.";
+                return;
+            }
+            const bandes = bandesActives.filter(function (b) {
+                return parseInt(b.ferme_id) === fermeId;
+            });
+            if (bandes.length === 0) {
+                bandeSelect.disabled = true;
+                bandeHelp.innerHTML = '<span class="text-danger">Aucune bande active pour cette ferme.</span>';
+                return;
+            }
+            bandes.forEach(function (bande) {
+                let option = document.createElement('option');
+                option.value = bande.id;
+                option.innerText = bande.code_bande + " (Âge : " + (bande.age_actuel || 0) + " semaines)";
+                bandeSelect.appendChild(option);
+            });
+            bandeSelect.disabled = false;
+            bandeHelp.innerHTML = '<span class="text-success">Sélectionnez la bande active.</span>';
+        });
+    }
+
+    const poidsInput = document.getElementById('poids_kg');
+    const prixInput = document.getElementById('prix_unitaire');
+    const totalPreview = document.getElementById('montant_total_preview');
+
+    function calculerTotal() {
+        const poids = parseFloat(poidsInput?.value) || 0;
+        const prix = parseFloat(prixInput?.value) || 0;
+        if (totalPreview) {
+            totalPreview.value = (poids * prix).toFixed(2);
+        }
+    }
+
+    poidsInput?.addEventListener('input', calculerTotal);
+    prixInput?.addEventListener('input', calculerTotal);
+    calculerTotal();
+});
+</script>
 {% endblock %}

@@ -104,8 +104,7 @@ hr{
 {% block body %}
 <div class="container-fluid">
     <div class="row">
-        <div class="col-lg-12">
-           
+        <div class="col-lg-12">       
             <div class="ibox">
                 <div class="ibox-title">
                     <h5>
@@ -129,11 +128,11 @@ hr{
                             </div>
                             <div class="col-md-3 mb-4">
                                 <label>Bande Active</label>
-                                <select name="affaire_id" id="bande_select" class="form-control" required disabled>
+                                <select name="affaire_id" id="bande_select" class="form-control" required>
                                     <option value="">Choisir la bande</option>
                                 </select>
                                 <small id="bande_help" class="text-muted">
-                                    Sélectionnez une ferme.
+                                    Sélectionnez d'abord une ferme.
                                 </small>
                             </div>
                             <div class="col-md-3 mb-4">
@@ -194,9 +193,9 @@ hr{
                                 <label>Double Jaune</label>
                                 <input type="number" name="quantites[3]" class="form-control" placeholder="0">
                             </div>
-                            <div class="col-md-2">
+                           <div class="col-md-2">
                                 <label>Œufs Blancs</label>
-                                <input type="number" name="quantites[4]" class="form-control" placeholder="0">
+                                <input type="number" name="quantites[6]" class="form-control" placeholder="0">
                             </div>
                         </div>
                         <hr>
@@ -230,7 +229,6 @@ hr{
         </div>
     </div>
 </div>
-
 <div class="container-fluid mt-4">
     <div class="row">
         <div class="col-lg-12">
@@ -374,8 +372,7 @@ hr{
                                     {% endif %}
                                 </td>
                                 <td class="text-center">
-                                    {% set pct_oac = restant_f > 0 ? ((p.oac_jour|default(0) / restant_f) * 100) : 0 %}
-                                    {{ pct_oac|number_format(2, ',', ' ') }} %
+                                    {{ p.pourcentage_oac|default(0)|number_format(2, ',', ' ') }} %
                                 </td>
                                 <td class="text-center">
                                     <a href="{{ path('app_production_details', {'id': p.id}) }}" class="btn btn-info btn-xs" title="Voir">
@@ -389,7 +386,6 @@ hr{
                                             <i class="fa fa-trash"></i>
                                         </button>
                                     </form>
-                                    
                                 </td>
                             </tr>
                             {% else %}
@@ -418,77 +414,41 @@ hr{
         </div>
     </div>
 </div>
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const fermeSelect = document.getElementById('ferme_select');
     const bandeSelect = document.getElementById('bande_select');
     const bandeHelp = document.getElementById('bande_help');
     const bandesActives = {{ bandesActives|json_encode|raw }};
-    
-    const inputOAC = document.getElementById('input_oac');
-    const inputPctOAC = document.getElementById('pourcentage_oac');
-    const inputFemellesInit = document.getElementById('nb_femelles_initial');
-    const inputMortsFemelles = document.getElementById('morts_femelles');
-
-    // Fonction de calcul automatique du % OAC
-    function calculerPctOAC() {
-        if (!inputOAC || !inputPctOAC) return;
-        
-        let oacValue = parseFloat(inputOAC.value) || 0;
-        let femellesInit = parseFloat(inputFemellesInit ? inputFemellesInit.value : 0) || 0;
-        let mortsFem = parseFloat(inputMortsFemelles ? inputMortsFemelles.value : 0) || 0;
-        
-        // Effectif restant de femelles (Initial - Morts)
-        let effectifRestantF = femellesInit - mortsFem;
-
-        if (effectifRestantF > 0) {
-            let calcul = (oacValue / effectifRestantF) * 100;
-            inputPctOAC.value = calcul.toFixed(2);
-        } else if (femellesInit > 0) {
-            let calcul = (oacValue / femellesInit) * 100;
-            inputPctOAC.value = calcul.toFixed(2);
-        } else {
-            inputPctOAC.value = '';
-        }
+    // Désactivation initiale du champ Bande si aucune ferme n'est choisie
+    if (bandeSelect && fermeSelect && !fermeSelect.value) {
+        bandeSelect.disabled = true;
     }
-
-    if(inputOAC && inputPctOAC) {
-        inputOAC.addEventListener('input', calculerPctOAC);
-        if(inputFemellesInit) inputFemellesInit.addEventListener('input', calculerPctOAC);
-        if(inputMortsFemelles) inputMortsFemelles.addEventListener('input', calculerPctOAC);
-    }
-
-    // Gestion du changement de ferme pour charger les bandes dynamiquement
-    if(fermeSelect) {
+    // Filtrage dynamique des bandes selon la ferme sélectionnée
+    if (fermeSelect) {
         fermeSelect.addEventListener('change', function () {
             const fermeId = parseInt(this.value);
-            bandeSelect.innerHTML = '<option value="">Sélectionner une bande</option>';
-            
+            bandeSelect.innerHTML = '<option value="">Sélectionner une bande</option>';     
             if (!fermeId) {
                 bandeSelect.disabled = true;
                 bandeHelp.innerText = "Sélectionnez d'abord une ferme.";
                 return;
-            }
-            
-            bandeSelect.disabled = false; 
-            
+            }           
             const bandes = bandesActives.filter(function (b) {
                 return parseInt(b.ferme_id) === fermeId;
-            });
-            
+            });    
             if (bandes.length === 0) {
+                bandeSelect.disabled = true;
                 bandeHelp.innerHTML = '<span class="text-danger">Aucune bande active pour cette ferme.</span>';
                 return;
-            }
-            
+            }           
             bandes.forEach(function (bande) {
                 let option = document.createElement('option');
                 option.value = bande.id;
                 option.innerText = bande.code_bande + " (Âge : " + (bande.age_actuel || 0) + " semaines)";
                 bandeSelect.appendChild(option);
-            });
-            
+            });    
+            bandeSelect.disabled = false;
             bandeHelp.innerHTML = '<span class="text-success">Sélectionnez une bande active.</span>';
         });
     }

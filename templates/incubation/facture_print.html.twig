@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Facture N° {{ facture_num|default('F2026-09-043') }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        @page {
+            size: A4;
+            margin: 12mm 15mm;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #000;
+            background-color: #fff;
+            font-size: 13px;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .invoice-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #fff;
+        }    
+        /* Header Entreprise */
+        .header-title {
+            font-size: 22px;
+            font-weight: bold;
+            font-style: italic;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        .header-subtitle {
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 2px;
+            letter-spacing: 0.5px;
+        }
+        .header-divider {
+            border-bottom: 1px solid #000;
+            margin-top: 15px;
+            margin-bottom: 25px;
+        }
+        /* Infos Facture & Client */
+        .facture-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .info-label {
+            font-weight: bold;
+        }       
+        /* Tableau Principal */
+        .table-invoice {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+        .table-invoice th, 
+        .table-invoice td {
+            border: 1px solid #c0c0c0;
+            padding: 7px 10px;
+            font-size: 12px;
+        }
+        .table-invoice th {
+            font-weight: bold;
+            text-align: center;
+            background-color: #fff;
+        }
+        /* Section Objet & Totaux */
+        .summary-row {
+            margin-top: 15px;
+        }
+        .objet-text {
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .totals-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .totals-table td {
+            border: 1px solid #c0c0c0;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        /* Arrêté la facture */
+        .arrete-section {
+            margin-top: 40px;
+            font-size: 13px;
+        }
+        .arrete-montant {
+            font-weight: bold;
+            margin-top: 5px;
+            display: block;
+        }
+        /* Pied de page */
+        .invoice-footer {
+            margin-top: 80px;
+            font-size: 10px;
+            color: #222;
+            text-align: center;
+            line-height: 1.5;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .invoice-container { padding: 0; margin: 0; max-width: 100%; }
+            .invoice-footer { position: fixed; bottom: 10px; left: 0; right: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container my-3 no-print text-center">
+        <button onclick="window.print()" class="btn btn-primary me-2">
+            <i class="fa fa-print me-1"></i> Imprimer / Enregistrer PDF
+        </button>
+        <button onclick="window.close()" class="btn btn-secondary">
+            <i class="fa fa-times me-1"></i> Fermer
+        </button>
+    </div>
+    <div class="invoice-container">
+        <!-- En-tête Société -->
+        <div class="header-title">C & E POUSSIN SARL</div>
+        <div class="header-subtitle">PRODUCTION AVICOLE</div>
+        <div class="header-divider"></div>
+        <!-- Facture & Client Infos -->
+        <div class="row align-items-start">
+            <div class="col-6">
+                <div class="facture-title">FACTURE</div>
+                <div><span class="info-label">Date :</span> {{ date_facture|date('d-m-Y') }}</div>
+                <div class="mt-1"><span class="info-label">N° Facture :</span> {{ facture_num }}</div>
+            </div>
+            <div class="col-6 text-end">
+                <div><span class="info-label">CLIENT :</span> {{ client.rs|default('CHAHID') }}</div>
+                <div class="mt-1"><span class="info-label">Numéro de Tél :</span> {{ client.telephone|default('-') }}</div>
+            </div>
+        </div>
+        <!-- Tableau des articles -->
+        <table class="table-invoice">
+            <thead>
+                <tr>
+                    <th class="text-start" style="width: 40%;">Description</th>
+                    <th class="text-center" style="width: 15%;">Ferme</th>
+                    <th class="text-center" style="width: 15%;">Quantité</th>
+                    <th class="text-end" style="width: 15%;">Prix Unitaire HT</th>
+                    <th class="text-end" style="width: 15%;">Total HT</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if ventes is defined and ventes|length > 0 %}
+                    {% for v in ventes %}
+                        {% set ligneHT = v.quantite * v.prix_unitaire %}
+                        {% set fraisVaccin = v.frais_vaccin|default(0) %}    
+                        <tr>
+                            <td class="text-start">
+                                POUSSIN 1ER JOUR {% if fraisVaccin > 0 %}(Vacciné){% endif %}
+                            </td>
+                            <td class="text-center">{{ inc.ferme_nom|default('jemaa 2') }}</td>
+                            <td class="text-center">{{ v.quantite|number_format(0, '.', ' ') }}</td>
+                            <td class="text-end">{{ v.prix_unitaire|number_format(2, '.', '') }}</td>
+                            <td class="text-end">{{ ligneHT|number_format(2, '.', '') }}</td>
+                        </tr>
+                        {% if fraisVaccin > 0 %}
+                        <tr>
+                            <td class="text-start">Frais de Vaccination</td>
+                            <td class="text-center">-</td>
+                            <td class="text-center">1</td>
+                            <td class="text-end">{{ fraisVaccin|number_format(2, '.', '') }}</td>
+                            <td class="text-end">{{ fraisVaccin|number_format(2, '.', '') }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td class="text-start">POUSSIN 1ER JOUR (Vacciné)</td>
+                        <td class="text-center">jemaa 2</td>
+                        <td class="text-center">10 000</td>
+                        <td class="text-end">4.63</td>
+                        <td class="text-end">46300.00</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start">Frais de Vaccination</td>
+                        <td class="text-center">-</td>
+                        <td class="text-center">1</td>
+                        <td class="text-end">0.31</td>
+                        <td class="text-end">0.31</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+        <!-- Objet & Totaux -->
+        <div class="row summary-row align-items-start">
+            <div class="col-7 objet-text">
+                Objet : {{ objet|default("Vente de poussins et prestations d'incubation") }}
+            </div>
+            <div class="col-5">
+                <table class="totals-table">
+                    <tr>
+                        <td class="text-start info-label" style="width: 55%;">Montant Total HT</td>
+                        <td class="text-end fw-bold">{{ total_ht|default(46300.31)|number_format(2, '.', '') }} Dhs</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start info-label">Total TVA</td>
+                        <td class="text-end">{{ tva|default(0)|number_format(2, '.', '') }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start info-label">Montant Net à Payer</td>
+                        <td class="text-end fw-bold">{{ total_ht|default(46300.31)|number_format(2, '.', '') }} Dhs</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <!-- Arrêté en lettres -->
+        <div class="arrete-section">
+            <div>Arrêté la présente facture à la somme de :</div>
+            <div class="arrete-montant">{{ total_lettres|default('Quarante-Six Mille Trois Cents Dirhams Et Trente Et Un Centimes') }}</div>
+        </div>
+        <!-- Pied de page officiel -->
+        <div class="invoice-footer">
+            SARL au capital de 1.000.000,00 Dhs<br>
+            Siège sociale : Résidence Dyar OS Bloc C2 Imm M2 Appt 01 Hssaine SALE<br>
+            TP : 26600097 - RC : 37309 - IF : 53552875 - ICE : 003200881000012 - CNSS : 3640671 - Tél : 0666723780
+        </div>
+    </div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-
+{% extends "base.html.twig" %}
 
 {% block title %} Cash Flow {% endblock %}
 
@@ -20,18 +20,18 @@
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
         .clickable-td {
-            cursor: pointer !important; 
+            cursor: pointer !important;
             transition: background 0.2s;
         }
         .clickable-td:hover {
-            background-color: #d9edf7 !important; 
+            background-color: #d9edf7 !important;
             color: #1c84c6;
         }
         .font-weight-bold { font-weight: bold; }
         .text-navy { color: #1ab394; }
         .highlight-selected {
-         background-color: #fcf8e3 !important; 
-        outline: 2px solid #e9b24e;
+            background-color: #fcf8e3 !important;
+            outline: 2px solid #e9b24e;
         }
     </style>
 {% endblock %}
@@ -44,7 +44,7 @@
                 <div class="ibox float-e-margins">
                     <div class="ibox-title">
                         <h5>Filtres</h5>
-                         <div class="ibox-tools">
+                        <div class="ibox-tools">
                             <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
                         </div>
                     </div>
@@ -65,12 +65,13 @@
                                     </button>
                                 </div>
                             </div>
-                        </form> 
+                        </form>
                     </div>
                 </div>
             </div>
         </div>
-    </div>    
+    </div>
+
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-12">
@@ -85,15 +86,15 @@
                     </div>
                     <div class="ibox-content" style="overflow-x: scroll;">
                         <div class="col-md-6">
-                                <table class="table table-bordered white-bg text-center">
-                                    <thead>
-                                        <tr>
-                                            <th>Libellé</th>
-                                            <th>Quantité</th>
-                                            <th>Montant Total</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                            <table class="table table-bordered white-bg text-center">
+                                <thead>
+                                    <tr>
+                                        <th>Libellé</th>
+                                        <th>Quantité</th>
+                                        <th>Montant Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
                                     <tr class="clickable-td" onclick="showDetails('vente')" style="color: inherit; text-decoration: underline;">
                                         <td class="text-left font-weight-bold">Total Vente</td>
                                         <td class="text-center text-navy font-weight-bold">
@@ -144,13 +145,14 @@
                 </div>
             </div>
         </div>
-    </div> 
+    </div>
+
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-12">
                 <div class="ibox float-e-margins">
                     <div class="ibox-title">
-                        <h5>Cash Flow </h5>
+                        <h5>Cash Flow</h5>
                         <div class="ibox-tools">
                             <a class="collapse-link">
                                 <i class="fa fa-chevron-up"></i>
@@ -162,52 +164,66 @@
                             <thead style="background-color: #cfe2f3;">
                                 <tr class="text-center">
                                     <th>Date</th>
-                                    <!--th>type</th-->
-                                    <th >Catégorie</th>
+                                    <th>Catégorie</th>
                                     <th>Libellé / Description</th>
-                                    <th style="width: 150px;" >Débit</th>
-                                    <th style="width: 150px;">Crédit</th>
-                                    <th style="width: 150px;" >Solde</th>
+                                    <th style="width: 150px;">Entrée</th>
+                                    <th style="width: 150px;">Sortie</th>
+                                    <th style="width: 150px;">Solde</th>
                                 </tr>
                             </thead>
-                            <tbody>     
+                            <tbody>
                                 {% for line in lines %}
-                                    <tr class="clickable-td"  >    
+                                    <tr class="clickable-td">
                                         <td class="text-center">{{ line.date|date('d/m/Y') }}</td>
-                                        <!--td>{{ line.type }}</td-->
                                         <td>{{ line.categorie }}</td>
-                                        <td>{{ line.desc }} 
+                                        <td>
+                                            {{ line.desc }}
                                             {% if line.type_reg is defined and line.type_reg %}
                                                 <small class="text-muted">({{ line.type_reg }})</small>
                                             {% endif %}
                                         </td>
                                         <td class="clickable-td text-navy font-weight-bold text-right">
-                                             <a href="javascript:void(0)" onclick="showCashflowDetails({{ loop.index0 }}, '{{ line.type }}' ,'{{ line.groupbyid }}','{{ line.ferme_id }}' ,'{{ line.date }}' )"  style="color: inherit; text-decoration: underline;">
-                                            {{ line.entree != 0 ? line.entree|number_format(2, ',', ' ') : '' }}</td>
+                                            {% if line.entree != 0 %}
+                                                <a href="javascript:void(0)" onclick="showCashflowDetails({{ loop.index0 }}, '{{ line.type }}', '{{ line.groupbyid }}', '{{ line.ferme_id }}', '{{ line.date }}')" style="color: inherit; text-decoration: underline;">
+                                                    {{ line.entree|number_format(2, ',', ' ') }}
+                                                </a>
+                                            {% endif %}
+                                        </td>
                                         <td class="clickable-td text-navy font-weight-bold text-right">
-                                             <a href="javascript:void(0)" onclick="showCashflowDetails({{ loop.index0 }}, '{{ line.type }}','{{ line.groupbyid }}','{{ line.ferme_id }}','{{ line.date }}' )" style="color: inherit; text-decoration: underline;">
-                                                 {{ line.sortie != 0 ? line.sortie|number_format(2, ',', ' ') : '' }}</td>       
+                                            {% if line.sortie != 0 %}
+                                                <a href="javascript:void(0)" onclick="showCashflowDetails({{ loop.index0 }}, '{{ line.type }}', '{{ line.groupbyid }}', '{{ line.ferme_id }}', '{{ line.date }}')" style="color: inherit; text-decoration: underline;">
+                                                    {{ line.sortie|number_format(2, ',', ' ') }}
+                                                </a>
+                                            {% endif %}
+                                        </td>
                                         <td class="text-right"><b>{{ line.solde_progressif|number_format(2, ',', ' ') }}</b></td>
                                     </tr>
                                 {% endfor %}
-                                    <tr style="background-color:#fff3cd;font-weight:bold;">
-                                        <td colspan="3">TOTAL</td>
-                                        <td class="text-right" >{{ totalEntree|number_format(2, ',', ' ') }}</td>
-                                        <td class="text-right" >{{ totalSortie|number_format(2, ',', ' ') }}</td>
-                                        <td class="text-right">{{ soldeFinal1|number_format(2, ',', ' ') }}</td>
-                                    </tr>
-                                
+
+                                <tr style="background-color:#fff3cd;font-weight:bold;">
+                                    <td colspan="3">TOTAL</td>
+                                    <td class="text-right">{{ totalEntree|number_format(2, ',', ' ') }}</td>
+                                    <td class="text-right">{{ totalSortie|number_format(2, ',', ' ') }}</td>
+                                    <td class="text-right">{{ soldeFinal1|number_format(2, ',', ' ') }}</td>
+                                </tr>
+
                                 {% for line1 in linesop %}
-                                   <tr style="cursor:pointer"
-                                        >
+                                    <tr style="cursor:pointer;">
                                         <td class="text-center">{{ line1.date|date('d/m/Y') }}</td>
                                         <td>{{ line1.categorie }}</td>
                                         <td>{{ line1.desc }}</td>
-                                        <td class="text-right" onclick="showCashflowDetails({{ loop.index0 }}, 'operation','{{ line1.groupbyid|default('all') }}','{{ line1.ferme_id|default('') }}','{{ line1.date|date('Y-m-d') }}')">{{ line1.entree > 0 ? line1.entree|number_format(2, ',', ' ') : '' }}</td>
-                                        <td class="text-right" onclick="showCashflowDetails({{ loop.index0 }}, 'operation','{{ line1.groupbyid|default('all') }}','{{ line1.ferme_id|default('') }}','{{ line1.date|date('Y-m-d') }}')">{{ line1.sortie > 0 ? line1.sortie|number_format(2, ',', ' ') : '' }}</td>
-                                        <td class="text-right" onclick="showCashflowDetails({{ loop.index0 }}, 'operation','{{ line1.groupbyid|default('all') }}','{{ line1.ferme_id|default('') }}','{{ line1.date|date('Y-m-d') }}')">{{ line1.solde_progressif|number_format(2, ',', ' ') }}</td>
+                                        <td class="text-right" onclick="showCashflowDetails({{ loop.index0 }}, 'operation', '{{ line1.groupbyid|default('all') }}', '{{ line1.ferme_id|default('') }}', '{{ line1.date|date('Y-m-d') }}')">
+                                            {{ line1.entree > 0 ? line1.entree|number_format(2, ',', ' ') : '' }}
+                                        </td>
+                                        <td class="text-right" onclick="showCashflowDetails({{ loop.index0 }}, 'operation', '{{ line1.groupbyid|default('all') }}', '{{ line1.ferme_id|default('') }}', '{{ line1.date|date('Y-m-d') }}')">
+                                            {{ line1.sortie > 0 ? line1.sortie|number_format(2, ',', ' ') : '' }}
+                                        </td>
+                                        <td class="text-right" onclick="showCashflowDetails({{ loop.index0 }}, 'operation', '{{ line1.groupbyid|default('all') }}', '{{ line1.ferme_id|default('') }}', '{{ line1.date|date('Y-m-d') }}')">
+                                            {{ line1.solde_progressif|number_format(2, ',', ' ') }}
+                                        </td>
                                     </tr>
                                 {% endfor %}
+
                                 <tr style="background-color:#fff3cd;font-weight:bold;">
                                     <td colspan="3">TOTAL DES OPERATIONS</td>
                                     <td class="text-right">{{ totalEntreeOp|number_format(2, ',', ' ') }}</td>
@@ -220,14 +236,15 @@
                                     <td class="text-right" style="background-color:#e9bb77ff;border:1px solid #000;font-weight:bold;">
                                         {{ diff|number_format(2, ',', ' ') }}
                                     </td>
-                                </tr>               
+                                </tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
-        </div>            
+        </div>
     </div>
+
     <div id="anchorDetail"></div>
     <div class="container-fluid">
         <div class="row">
@@ -248,8 +265,7 @@
                                 <thead>
                                     <tr id="detailHeadRow"></tr>
                                 </thead>
-                                <tbody id="detailContent">                                 
-                                </tbody>
+                                <tbody id="detailContent"></tbody>
                             </table>
                             <button class="btn btn-sm btn-primary" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
                                 <i class="fa fa-arrow-up"></i> Retour en haut
@@ -258,17 +274,17 @@
                                 Fermer
                             </button>
                         </div>
-                    </div>  
+                    </div>
                 </div>
-            </div> 
+            </div>
         </div>
-    </div>   
+    </div>
 {% endblock %}
 
 {% block bloc_js %}
 <script>
-     const rapportData = {{ rapport|json_encode|raw }};
-     const cashflowDetails = {{ cashflowDetails|json_encode|raw }};
+    const rapportData = {{ rapport|json_encode|raw }};
+    const cashflowDetails = {{ cashflowDetails|json_encode|raw }};
 
     function applyHighlight(element) {
         document.querySelectorAll('.highlight-selected').forEach(el => {
@@ -278,6 +294,7 @@
             element.classList.add('highlight-selected');
         }
     }
+
     function scrollToDetails() {
         const detailBox = document.getElementById('detailBox');
         detailBox.style.display = 'block';
@@ -285,180 +302,209 @@
             detailBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
     }
-    const cashflowDetails1 = {{ cashflowDetails|json_encode|raw }};
-    console.log("Contenu de cashflowDetails :", cashflowDetails1);
 
     function showDetails(type, fermeSelected = null) {
-    const content = document.getElementById("detailContent");
-    const head = document.getElementById("detailHeadRow");
-    const title = document.getElementById("detailTitle");
-    
-    content.innerHTML = "";
-    head.innerHTML = "";
+        const content = document.getElementById("detailContent");
+        const head = document.getElementById("detailHeadRow");
+        const title = document.getElementById("detailTitle");
 
-    const labels = {
-        vente: "Détails des Ventes",
-        recette: "Détails des Recettes",
-        credit: "Détails des Crédits",
-        remboursement: "Détails des Remboursements"
-    };
-    title.innerText = labels[type] || type.toUpperCase();
+        content.innerHTML = "";
+        head.innerHTML = "";
 
-    if (!rapportData[type] || !rapportData[type].details || rapportData[type].details.length === 0) {
-        content.innerHTML = `<tr><td colspan="8" class="text-center">Aucune donnée</td></tr>`;
-        scrollToDetails();
-        return;
-    }
-    let details = rapportData[type].details;
-    if (fermeSelected) {
-        details = details.filter(d => d.ferme === fermeSelected);
-    }
-    head.innerHTML = `
-        <th>Date</th>
-        <th>Nom</th>
-        <th>Ferme</th>
-        <th>Type</th>
-        <th>Qté</th>
-        <th>P.U</th>
-        <th class="text-right">Montant</th>
-    `;
-    let grouped = {};
-    let totalMontant = 0;
-    let totalQuantite = 0;
-    // Regrouper par ferme
-    details.forEach(d => {
-        const ferme = d.ferme || "Non défini";
-        if (!grouped[ferme]) grouped[ferme] = [];
-        grouped[ferme].push(d);
-    });
-    // Affichage des lignes + sous-total par ferme
-    for (const ferme in grouped) {
-        let sousTotalMontant = 0;
-        let sousTotalQuantite = 0;
+        const labels = {
+            vente: "Détails des Ventes",
+            recette: "Détails des Recettes",
+            credit: "Détails des Crédits",
+            remboursement: "Détails des Remboursements"
+        };
+        title.innerText = labels[type] || type.toUpperCase();
 
-        grouped[ferme].forEach(d => {
-            const montant = parseFloat(d.montant || 0);
-            const quantite = parseFloat(d.quantite || 0);
-            const prix = parseFloat(d.prixunitaire || 0);
-            const typeLigne = d.type_reg || type;
+        if (!rapportData[type] || !rapportData[type].details || rapportData[type].details.length === 0) {
+            content.innerHTML = `<tr><td colspan="7" class="text-center">Aucune donnée</td></tr>`;
+            scrollToDetails();
+            return;
+        }
 
-            sousTotalMontant += montant;
-            sousTotalQuantite += quantite;
-            totalMontant += montant;
-            totalQuantite += quantite;
-            content.innerHTML += `
-                <tr>
-                    <td>${d.date || "-"}</td>
-                    <td>${d.nom || "-"}</td>
-                    <td>${ferme}</td>
-                    <td>${typeLigne}</td>
-                    <td class="text-center">${quantite.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
-                    <td>${prix.toLocaleString('fr-FR')}</td>
-                    <td class="text-right">${montant.toLocaleString('fr-FR',{minimumFractionDigits:2})}</td>
-                </tr>
-            `;
+        let details = rapportData[type].details;
+        if (fermeSelected) {
+            details = details.filter(d => d.ferme === fermeSelected);
+        }
+
+        head.innerHTML = `
+            <th>Date</th>
+            <th>Nom</th>
+            <th>Ferme</th>
+            <th>Type</th>
+            <th class="text-center">Qté</th>
+            <th class="text-right">P.U</th>
+            <th class="text-right">Montant</th>
+        `;
+
+        let grouped = {};
+        let totalMontant = 0;
+        let totalQuantite = 0;
+
+        details.forEach(d => {
+            const ferme = d.ferme || "Non défini";
+            if (!grouped[ferme]) grouped[ferme] = [];
+            grouped[ferme].push(d);
         });
-        // Ligne sous-total par ferme
+
+        for (const ferme in grouped) {
+    let sousTotalMontant = 0;
+    let sousTotalQuantite = 0;
+    let rowsHtml = "";
+
+    grouped[ferme].forEach(d => {
+        const montant = parseFloat(d.montant || 0);
+        if (type === 'credit' && montant <= 0) return;
+
+        const quantite = parseFloat(d.quantite || 0);
+        const prix = parseFloat(d.prixunitaire || 0);
+        const typeLigne = d.type_reg || type;
+
+        sousTotalMontant += montant;
+        sousTotalQuantite += quantite;
+        totalMontant += montant;
+        totalQuantite += quantite;
+
+        rowsHtml += `
+            <tr>
+                <td>${d.date || "-"}</td>
+                <td>${d.nom || "-"}</td>
+                <td>${ferme}</td>
+                <td>${typeLigne}</td>
+                <td class="text-center">${quantite.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                <td class="text-right">${prix.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                <td class="text-right">${montant.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+            </tr>
+        `;
+    });
+
+    if (type !== 'credit' || sousTotalMontant > 0) {
+        content.innerHTML += rowsHtml;
         content.innerHTML += `
             <tr style="background:#e7f3ff;font-weight:bold;">
                 <td colspan="4" class="text-right">Sous-total ${ferme}</td>
-                <td class="text-center">${sousTotalQuantite.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
+                <td class="text-center">${sousTotalQuantite.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
                 <td></td>
-                <td class="text-right">${sousTotalMontant.toLocaleString('fr-FR',{minimumFractionDigits:2})}</td>
+                <td class="text-right">${sousTotalMontant.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
             </tr>
         `;
     }
-    // Ligne total général
-    content.innerHTML += `
-        <tr style="background:#f8f9fa;font-weight:bold;">
-            <td colspan="4" class="text-right">TOTAL GENERAL</td>
-            <td class="text-center">${totalQuantite.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
-            <td></td>
-            <td class="text-right">${totalMontant.toLocaleString('fr-FR',{minimumFractionDigits:2})}</td>
-        </tr>
-    `;
-    scrollToDetails();
 }
-function showCashflowDetails(index, type, groupby, ferme, tdate) {
-    let content = document.getElementById("detailContent");
-    let head = document.getElementById("detailHeadRow");
-    let title = document.getElementById("detailTitle");
-    content.innerHTML = '';
-    head.innerHTML = '';
-    let allLines = [];
-    if (!Array.isArray(cashflowDetails)) {
-        allLines = Object.values(cashflowDetails).flat();
-    } else {
-        allLines = cashflowDetails;
-    }
-    // Filtrer par catégorie, ferme et groupe
-    let details = allLines.filter(item => {
-        return String(item.type) === String(type) &&
-               (!ferme || String(item.ferme_id) === String(ferme)) &&
-               (!tdate || String(item.date) === String(tdate)) &&
-               ((String(item.groupbyid) === String(groupby)) || groupby === "all");
-    });
-    title.innerText = "Détails de type=" + type +
-                      (groupby ? " groupbyid=" + groupby : "") +
-                      (ferme ? " Ferme_id=" + ferme : "");
-    head.innerHTML = `
-        <th>Date</th>
-        <th>Fournisseur</th>
-        <th>ferme</th>
-        <th>Description</th>
-        <th>Type de Règlement</th>
-        <th>Note</th>
-        <th>Qté</th>
-        <th>P.U</th>
-        <th class="text-right">Montant</th>
-    `;
-    if (details && details.length > 0) {
-        let totalMontant = 0;
-        let totalQuantite = 0; 
 
-    details.forEach(d => {
-    let mnt = parseFloat(d.montant || 0);
-    let qte = parseFloat(d.quantite || 0); 
-    totalMontant += mnt;
-    totalQuantite += qte;
-
-    let badge = '';
-    if (d.type_reg === 'Espèce') {
-        badge = '<span class="badge bg-success">Espèce</span>';
-    } else if (d.type_reg === 'Chèque') {
-        badge = '<span class="badge bg-warning text-dark">Chèque</span>';
-    } else if (d.type_reg === 'Carte') {
-        badge = '<span class="badge bg-primary">Carte</span>';
-    } else if (d.type_reg === 'Bon') {
-        badge = '<span class="badge bg-secondary">Bon (Gasoil)</span>';
-    } else {
-        badge = `<span class="badge bg-light text-dark">${d.type_reg || '-'}</span>`;
+        content.innerHTML += `
+            <tr style="background:#f8f9fa;font-weight:bold;">
+                <td colspan="4" class="text-right">TOTAL GENERAL</td>
+                <td class="text-center">${totalQuantite.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                <td></td>
+                <td class="text-right">${totalMontant.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+            </tr>
+        `;
+        scrollToDetails();
     }
 
-    content.innerHTML += `<tr>
-        <td>${d.date || '-'}</td>
-        <td>${d.nom || '-'}</td>
-        <td>${d.ferme || '-'}</td>
-        <td>${d.description || '-'}</td>
-        <td class="text-center">${badge}</td> <td>${d.note || '-'}</td>
-        <td class="text-center">${qte.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
-        <td>${parseFloat(d.prixunitaire || 0).toLocaleString('fr-FR')}</td>
-        <td class="text-right">${mnt.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
-    </tr>`;
-});
-    // Ligne total 
-    const colSpan = 5; 
-    content.innerHTML += `
-    <tr style="background-color: #f5f5f5; font-weight: bold;">
-        <td colspan="${colSpan}" class="text-right">TOTAL</td>
-        <td class="text-center">${totalQuantite.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
-        <td></td>
-        <td class="text-right">${totalMontant.toLocaleString('fr-FR', {minimumFractionDigits:2})}</td>
-    </tr>`;
-    } else {
-        content.innerHTML = `<tr><td colspan="8" class="text-center">Aucun détail trouvé pour la catégorie "${type} ${groupby}" </td></tr>`;
+    function showCashflowDetails(index, type, groupby, ferme, tdate) {
+        let content = document.getElementById("detailContent");
+        let head = document.getElementById("detailHeadRow");
+        let title = document.getElementById("detailTitle");
+        content.innerHTML = '';
+        head.innerHTML = '';
+
+        let allLines = Array.isArray(cashflowDetails)
+            ? cashflowDetails
+            : Object.values(cashflowDetails).flat();
+
+        let details = allLines.filter(item => {
+            return String(item.type) === String(type) &&
+                   (!ferme || String(item.ferme_id) === String(ferme)) &&
+                   (!tdate || String(item.date) === String(tdate)) &&
+                   ((String(item.groupbyid) === String(groupby)) || groupby === "all");
+        });
+
+        const typeLabels = {
+            recette: "Encaissement Clients",
+            excedent_client: "Règlement Client (Exédent)",
+            reg_frs: "Dépense Fournisseur",
+            frais: "Frais Généraux",
+            operation: "Opération de Caisse ou Banque"
+        };
+
+        const regLabels = {
+            "1": "Espèce",
+            "2": "Chèque",
+            "3": "Effet",
+            "4": "Virement",
+            "5": "Versement"
+        };
+
+        title.innerText = "Détails : " + (typeLabels[type] || type) + (tdate ? " (" + tdate + ")" : "");
+
+        head.innerHTML = `
+            <th>Date</th>
+            <th>Client / Fournisseur</th>
+            <th>Ferme</th>
+            <th>Description</th>
+            <th class="text-center">Type de Règlement</th>
+            <th>Note</th>
+            <th class="text-center">Qté</th>
+            <th class="text-right">P.U</th>
+            <th class="text-right">Montant</th>
+        `;
+
+        if (details && details.length > 0) {
+            let totalMontant = 0;
+            let totalQuantite = 0;
+
+            details.forEach(d => {
+                let mnt = parseFloat(d.montant || 0);
+                let qte = parseFloat(d.quantite || 0);
+                let pu = parseFloat(d.prixunitaire || 0);
+                totalMontant += mnt;
+                totalQuantite += qte;
+
+                let rawTypeReg = (d.type_reg !== undefined && d.type_reg !== null) ? String(d.type_reg) : '';
+                let regLabel = regLabels[rawTypeReg] || rawTypeReg || '-';
+
+                let badge = '';
+                if (regLabel === 'Espèce') {
+                    badge = '<span class="badge bg-success">Espèce</span>';
+                } else if (regLabel === 'Chèque') {
+                    badge = '<span class="badge bg-warning text-dark">Chèque</span>';
+                } else if (regLabel === 'Effet') {
+                    badge = '<span class="badge bg-info text-dark">Effet</span>';
+                } else if (regLabel === 'Virement' || regLabel === 'Versement') {
+                    badge = `<span class="badge bg-primary">${regLabel}</span>`;
+                } else {
+                    badge = `<span class="badge bg-light text-dark">${regLabel}</span>`;
+                }
+
+                content.innerHTML += `<tr>
+                    <td>${d.date || '-'}</td>
+                    <td>${d.nom || '-'}</td>
+                    <td>${d.ferme || '-'}</td>
+                    <td>${d.description || '-'}</td>
+                    <td class="text-center">${badge}</td>
+                    <td>${d.note || '-'}</td>
+                    <td class="text-center">${qte.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                    <td class="text-right">${pu.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                    <td class="text-right">${mnt.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                </tr>`;
+            });
+
+            content.innerHTML += `
+            <tr style="background-color: #f5f5f5; font-weight: bold;">
+                <td colspan="6" class="text-right">TOTAL</td>
+                <td class="text-center">${totalQuantite.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+                <td></td>
+                <td class="text-right">${totalMontant.toLocaleString('fr-FR', {minimumFractionDigits: 2})}</td>
+            </tr>`;
+        } else {
+            content.innerHTML = `<tr><td colspan="9" class="text-center">Aucun détail trouvé pour la catégorie "${typeLabels[type] || type}"</td></tr>`;
+        }
+
+        scrollToDetails();
     }
-    scrollToDetails();
-}
 </script>
 {% endblock %}

@@ -6,33 +6,356 @@
         <h3 class="text-info"><i class="fa fa-chart-bar"></i> Situation Clients (Fumier)</h3>
         <a href="{{ path('app_fumier_list') }}" class="btn btn-secondary"><i class="fa fa-arrow-left"></i> Retour à la liste</a>
     </div>
-    <table class="table table-bordered table-striped table-hover">
-        <thead class="bg-info text-white">
-            <tr>
-                <th>Client</th>
-                <th>Total Tonnage Acheté</th>
-                <th>Montant Global (DH)</th>
-                <th>Total Payé (DH)</th>
-                <th>Reste à Payer (DH)</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for s in situations %}
+
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissible fade show" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light font-weight-bold">
+            <i class="fa fa-filter"></i> Filtrer la Situation
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ path('app_fumier_situation') }}" class="row align-items-end">
+                <div class="col-md-3 mb-2">
+                    <label class="font-weight-bold">Client :</label>
+                    <select name="client_id" class="form-control">
+                        <option value="">-- Tous les clients --</option>
+                        {% for c in clients %}
+                            <option value="{{ c.id }}" {{ filters.client_id == c.id ? 'selected' : '' }}>{{ c.rs }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <label class="font-weight-bold">Ferme :</label>
+                    <select name="ferme_id" class="form-control">
+                        <option value="">-- Toutes --</option>
+                        {% for f in fermes %}
+                            <option value="{{ f.id }}" {{ filters.ferme_id == f.id ? 'selected' : '' }}>{{ f.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <label class="font-weight-bold">Date Début :</label>
+                    <input type="date" name="date_debut" class="form-control" value="{{ filters.date_debut }}">
+                </div>
+                <div class="col-md-2 mb-2">
+                    <label class="font-weight-bold">Date Fin :</label>
+                    <input type="date" name="date_fin" class="form-control" value="{{ filters.date_fin }}">
+                </div>
+                <div class="col-md-3 mb-2 d-flex">
+                    <button type="submit" class="btn btn-success mr-2"><i class="fa fa-search"></i> Filtrer</button>
+                    <a href="{{ path('app_fumier_situation') }}" class="btn btn-outline-secondary"><i class="fa fa-refresh"></i> Réinitialiser</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Montant Global</div>
+                    <div class="h4 font-weight-bold text-success mb-0">{{ totaux.montant|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Total Payé</div>
+                    <div class="h4 font-weight-bold text-primary mb-0">{{ totaux.paye|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Reste à Payer</div>
+                    <div class="h4 font-weight-bold text-danger mb-0">{{ totaux.reste|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover">
+            <thead class="bg-info text-white">
                 <tr>
-                    <td class="font-weight-bold">{{ s.client_nom }}</td>
-                    <td>{{ s.total_tonnage }} T</td>
-                    <td class="font-weight-bold text-success">{{ s.total_montant|number_format(2) }}</td>
-                    <td class="text-primary">{{ s.total_paye|number_format(2) }}</td>
-                    <td class="font-weight-bold {{ s.reste_a_payer > 0 ? 'text-danger' : 'text-success' }}">
-                        {{ s.reste_a_payer|number_format(2) }}
-                    </td>
+                    <th>Date Vente</th>
+                    <th>Client</th>
+                    <th>Ferme / Bande</th>
+                    <th class="text-right">Voyages</th>
+                    <th class="text-right">Montant Global (DH)</th>
+                    <th class="text-right">Total Payé (DH)</th>
+                    <th class="text-right">Reste à Payer (DH)</th>
+                    <th>Mode</th>
+                    <th class="text-center">État</th>
+                    <th class="text-center">Actions</th>
                 </tr>
-            {% else %}
-                <tr>
-                    <td colspan="5" class="text-center">Aucune donnée disponible.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for v in ventes %}
+                    {% set typeReg = attribute(v, 'type_reg') ?? null %}
+                    {% set compteDest = attribute(v, 'compte_destination') ?? 'CND' %}
+                    {% set numPiece = attribute(v, 'num_piece') ?? '' %}
+                    {% set dateEcheance = attribute(v, 'date_echeance') ?? null %}
+                    {% set fournisseurId = attribute(v, 'fournisseur_id') ?? '' %}
+                    {% set modeNom = attribute(v, 'mode_reglement_nom') ?? '-' %}
+                    <tr>
+                        <td>{{ v.date_vente|date('d/m/Y') }}</td>
+                        <td class="font-weight-bold">{{ v.client_nom }}</td>
+                        <td>{{ v.ferme_nom ?? '-' }}{% if v.bande_code %} ({{ v.bande_code }}){% endif %}</td>
+                        <td class="text-right">{{ v.nbr_voyages }} V</td>
+                        <td class="text-right font-weight-bold text-success">{{ v.montant_total|number_format(2, '.', ' ') }}</td>
+                        <td class="text-right text-primary">{{ v.montant_paye|number_format(2, '.', ' ') }}</td>
+                        <td class="text-right font-weight-bold {{ v.reste_a_payer > 0 ? 'text-danger' : 'text-success' }}">
+                            {{ v.reste_a_payer|number_format(2, '.', ' ') }}
+                        </td>
+                        <td>{{ modeNom }}</td>
+                        <td class="text-center">
+                            {% if v.reste_a_payer <= 0.009 %}
+                                <span class="badge bg-primary text-white">Payé</span>
+                            {% else %}
+                                <span class="badge bg-danger text-white">Impayé / Crédit</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <button type="button"
+                                    class="btn btn-success btn-sm btn-reglement-fumier"
+                                    data-toggle="modal"
+                                    data-target="#reglementFumierModal"
+                                    data-id="{{ v.id }}"
+                                    data-client="{{ v.client_nom }}"
+                                    data-date="{{ v.date_vente|date('d/m/Y') }}"
+                                    data-total="{{ v.montant_total }}"
+                                    data-paye="{{ v.montant_paye }}"
+                                    data-typereg="{{ typeReg ?? 1 }}"
+                                    data-compte="{{ compteDest }}"
+                                    data-numpiece="{{ numPiece }}"
+                                    data-echeance="{{ dateEcheance ? dateEcheance|date('Y-m-d') : '' }}"
+                                    data-fournisseur="{{ fournisseurId }}">
+                                <i class="fa fa-money"></i> Règlement
+                            </button>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="10" class="text-center">Aucune donnée disponible.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            {% if ventes|length > 0 %}
+                <tfoot class="bg-light font-weight-bold">
+                    <tr>
+                        <td colspan="3" class="text-right text-uppercase">Total Général :</td>
+                        <td class="text-right">{{ totaux.voyages }} V</td>
+                        <td class="text-right text-success">{{ totaux.montant|number_format(2, '.', ' ') }}</td>
+                        <td class="text-right text-primary">{{ totaux.paye|number_format(2, '.', ' ') }}</td>
+                        <td class="text-right text-danger">{{ totaux.reste|number_format(2, '.', ' ') }}</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            {% endif %}
+        </table>
+    </div>
 </div>
+
+<div class="modal fade" id="reglementFumierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="reglementFumierForm"
+                  method="POST"
+                  action="{{ path('app_fumier_reglement', {'id': 0}) }}"
+                  data-action-template="{{ path('app_fumier_reglement', {'id': 0}) }}">
+                <input type="hidden" name="redirect_to" value="{{ app.request.requestUri }}">
+                <input type="hidden" name="vente_id" id="fumier_modal_id" value="">
+                <div class="modal-header bg-success text-white">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fermer"><span aria-hidden="true">×</span></button>
+                    <h5 class="modal-title"><i class="fa fa-money"></i> Règlement Vente Fumier</h5>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border d-flex flex-wrap justify-content-between">
+                        <div><strong>Client :</strong> <span id="fumier_modal_client"></span> (<span id="fumier_modal_date"></span>)</div>
+                        <div>
+                            <strong>Total :</strong> <span id="fumier_modal_total" class="text-success font-weight-bold"></span> DH
+                             | 
+                            <strong>Déjà Payé :</strong> <span id="fumier_modal_deja_paye" class="text-primary font-weight-bold"></span> DH
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Type de saisie :</label>
+                            <select name="mode_saisie" id="fumier_mode_saisie" class="form-control">
+                                <option value="total">Définir le montant payé total</option>
+                                <option value="ajout">Ajouter un nouveau versement</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Montant (DH) :</label>
+                            <input type="number" step="0.01" min="0" name="montant_paye" id="fumier_modal_paye" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="font-weight-bold">Reste à Payer estimé (DH) :</label>
+                            <input type="text" id="fumier_modal_reste" class="form-control bg-light text-danger font-weight-bold" readonly>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-bold">Mode de Règlement :</label>
+                            <select name="mode_paiement" id="fumier_modal_mode" class="form-control" required>
+                                <option value="1">Espèce</option>
+                                <option value="2">Chèque</option>
+                                <option value="3">Effet</option>
+                                <option value="4">Virement</option>
+                                <option value="7">Versement</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="fumier_extra_fields" style="display: none;" class="row border p-3 bg-light rounded">
+                        <div class="col-md-3 mb-2">
+                            <label class="font-weight-bold">Compte / Destination :</label>
+                            <select name="compte_destination" id="fumier_modal_compte" class="form-control">
+                                <option value="CND">CND</option>
+                                <option value="Agro">Agro</option>
+                                <option value="Fellah">Compte Fellah</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="font-weight-bold">N° Chèque / Effet :</label>
+                            <input type="text" name="num_piece" id="fumier_modal_num_piece" class="form-control">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="font-weight-bold">Date d'échéance :</label>
+                            <input type="date" name="date_echeance" id="fumier_modal_echeance" class="form-control">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="font-weight-bold">Endosser à :</label>
+                            <select name="fournisseur_id" id="fumier_modal_fournisseur" class="form-control">
+                                <option value="">-- Aucun --</option>
+                                {% for f in fournisseurs %}
+                                    <option value="{{ f.id }}">{{ f.nom }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-success"><i class="fa fa-save"></i> Enregistrer le règlement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('reglementFumierForm');
+    const modalEl = document.getElementById('reglementFumierModal');
+    const idInput = document.getElementById('fumier_modal_id');
+    const modeSelect = document.getElementById('fumier_mode_saisie');
+    const payeInput = document.getElementById('fumier_modal_paye');
+    const resteInput = document.getElementById('fumier_modal_reste');
+    const regMode = document.getElementById('fumier_modal_mode');
+    const extraFields = document.getElementById('fumier_extra_fields');
+    let currentId = 0;
+    let currentTotal = 0;
+    let currentPaye = 0;
+
+    function setFormAction(id) {
+        const cleanId = parseInt(id, 10) || 0;
+        currentId = cleanId;
+        if (idInput) {
+            idInput.value = cleanId > 0 ? String(cleanId) : '';
+        }
+        if (form && form.dataset.actionTemplate && cleanId > 0) {
+            form.action = form.dataset.actionTemplate.replace(/\/0(\?|$)/, '/' + cleanId + '$1');
+        }
+    }
+
+    function toggleExtra() {
+        if (!extraFields || !regMode) return;
+        extraFields.style.display = (regMode.value === '2' || regMode.value === '3') ? 'flex' : 'none';
+    }
+
+    function updateReste() {
+        const saisie = parseFloat(payeInput?.value) || 0;
+        const futurPaye = modeSelect?.value === 'ajout'
+            ? Math.min(currentTotal, currentPaye + saisie)
+            : saisie;
+        if (resteInput) {
+            resteInput.value = (currentTotal - futurPaye).toFixed(2);
+        }
+    }
+
+    function openModal(el) {
+        if (!el) return;
+        if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
+            window.jQuery(el).modal('show');
+            return;
+        }
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(el).show();
+            return;
+        }
+        el.classList.add('show');
+        el.style.display = 'block';
+        el.removeAttribute('aria-hidden');
+    }
+
+    document.querySelectorAll('.btn-reglement-fumier').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            const id = this.dataset.id;
+            currentTotal = parseFloat(this.dataset.total) || 0;
+            currentPaye = parseFloat(this.dataset.paye) || 0;
+
+            setFormAction(id);
+            document.getElementById('fumier_modal_client').innerText = this.dataset.client || '-';
+            document.getElementById('fumier_modal_date').innerText = this.dataset.date || '';
+            document.getElementById('fumier_modal_total').innerText = currentTotal.toFixed(2);
+            document.getElementById('fumier_modal_deja_paye').innerText = currentPaye.toFixed(2);
+
+            if (modeSelect) modeSelect.value = 'total';
+            if (payeInput) payeInput.value = currentPaye.toFixed(2);
+            if (regMode) regMode.value = this.dataset.typereg || '1';
+            document.getElementById('fumier_modal_compte').value = this.dataset.compte || 'CND';
+            document.getElementById('fumier_modal_num_piece').value = this.dataset.numpiece || '';
+            document.getElementById('fumier_modal_echeance').value = this.dataset.echeance || '';
+            document.getElementById('fumier_modal_fournisseur').value = this.dataset.fournisseur || '';
+
+            updateReste();
+            toggleExtra();
+            openModal(modalEl);
+        });
+    });
+
+    form?.addEventListener('submit', function (e) {
+        const idFromInput = parseInt(idInput?.value || '0', 10) || currentId;
+        if (idFromInput <= 0) {
+            e.preventDefault();
+            alert('ID de vente manquant. Fermez la modale et réessayez.');
+            return;
+        }
+        setFormAction(idFromInput);
+    });
+
+    modeSelect?.addEventListener('change', function () {
+        if (!payeInput) return;
+        payeInput.value = this.value === 'ajout' ? '0.00' : currentPaye.toFixed(2);
+        updateReste();
+    });
+
+    payeInput?.addEventListener('input', updateReste);
+    regMode?.addEventListener('change', toggleExtra);
+});
+</script>
 {% endblock %}

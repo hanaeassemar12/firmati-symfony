@@ -31,6 +31,42 @@
                     </div>
                 </div>
                 <div class="ibox-content">
+                    <!-- FORMULAIRE DE FILTRAGE -->
+                    <form method="GET" class="mb-4">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="font-weight-bold">Ferme</label>
+                                <select name="ferme_id" class="form-control">
+                                    <option value="">Toutes les fermes</option>
+                                    {% for f in fermes %}
+                                        <option value="{{ f.id }}" {{ app.request.get('ferme_id') == f.id ? 'selected' : '' }}>
+                                            {{ f.nom }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="font-weight-bold">Date début</label>
+                                <input type="date" name="date_debut" class="form-control" value="{{ app.request.get('date_debut') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="font-weight-bold">Date fin</label>
+                                <input type="date" name="date_fin" class="form-control" value="{{ app.request.get('date_fin') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label> </label>
+                                <div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa fa-search"></i> Filtrer
+                                    </button>
+                                    <a href="{{ path('app_production_triage') }}" class="btn btn-default" style="background-color: #fff; border: 1px solid #ccc;">
+                                        <i class="fa fa-refresh"></i> Réinitialiser
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    <hr>
                     <div class="table-responsive">
                         <table class="table table-bordered text-center table-hover">
                             <thead>
@@ -50,12 +86,12 @@
                                     <th class="header-avant">OC</th>
                                     <th class="header-avant">OS</th>
                                     <th class="header-avant">DJ</th>
-                                    <th class="header-avant">Blanc</th>                                   
+                                    <th class="header-avant">Blanc</th>
                                     <th class="header-apres">OAC</th>
                                     <th class="header-apres">OC</th>
                                     <th class="header-apres">OS</th>
                                     <th class="header-apres">DJ</th>
-                                    <th class="header-apres">Blanc</th>                                   
+                                    <th class="header-apres">Blanc</th>
                                     <th class="header-apres">Écart OAC</th>
                                     <th class="header-apres">Écart OC</th>
                                     <th class="header-apres">Écart OS</th>
@@ -68,12 +104,12 @@
                             <tbody>
                                 {% for row in triageData %}
                                     <tr>
-                                        <td class="align-middle font-weight-bold">{{ row.date|date('d/m/Y') }}</td>                                        
+                                        <td class="align-middle font-weight-bold">{{ row.date|date('d/m/Y') }}</td>
                                         <td class="align-middle">{{ row.avant_oac|number_format(0,'.',' ') }}</td>
                                         <td class="align-middle">{{ row.avant_oc|number_format(0,'.',' ') }}</td>
                                         <td class="align-middle">{{ row.avant_os|number_format(0,'.',' ') }}</td>
                                         <td class="align-middle">{{ row.avant_dj|number_format(0,'.',' ') }}</td>
-                                        <td class="align-middle">{{ row.avant_blanc|number_format(0,'.',' ') }}</td>                                        
+                                        <td class="align-middle">{{ row.avant_blanc|number_format(0,'.',' ') }}</td>
                                         <td class="align-middle header-conso">{{ row.conso|number_format(0,'.',' ') }}</td>
                                         <td class="align-middle font-weight-bold">{{ row.apres_oac|number_format(0,'.',' ') }}</td>
                                         <td class="align-middle font-weight-bold">{{ row.apres_oc|number_format(0,'.',' ') }}</td>
@@ -97,7 +133,7 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="20" class="text-muted">Aucune donnée trouvée pour l'année en cours.</td>
+                                        <td colspan="21" class="text-muted">Aucune donnée trouvée pour les critères sélectionnés.</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
@@ -108,21 +144,21 @@
                                     <td class="align-middle">{{ totaux.avant_oc|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle">{{ totaux.avant_os|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle">{{ totaux.avant_dj|number_format(0,'.',' ') }}</td>
-                                    <td class="align-middle">{{ totaux.avant_blanc|number_format(0,'.',' ') }}</td>                                   
-                                    <td class="align-middle header-conso">{{ totaux.conso|number_format(0,'.',' ') }}</td>                                   
+                                    <td class="align-middle">{{ totaux.avant_blanc|number_format(0,'.',' ') }}</td>
+                                    <td class="align-middle header-conso">{{ totaux.conso|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle">{{ totaux.apres_oac|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle">{{ totaux.apres_oc|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle">{{ totaux.apres_os|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle">{{ totaux.apres_dj|number_format(0,'.',' ') }}</td>
-                                    <td class="align-middle">{{ totaux.apres_blanc|number_format(0,'.',' ') }}</td>                   
+                                    <td class="align-middle">{{ totaux.apres_blanc|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle diff-col {{ totaux.diff_oac < 0 ? 'text-negative' : '' }}">{{ totaux.diff_oac }}</td>
                                     <td class="align-middle diff-col {{ totaux.diff_oc < 0 ? 'text-negative' : '' }}">{{ totaux.diff_oc }}</td>
                                     <td class="align-middle diff-col {{ totaux.diff_os < 0 ? 'text-negative' : '' }}">{{ totaux.diff_os }}</td>
                                     <td class="align-middle diff-col {{ totaux.diff_dj < 0 ? 'text-negative' : '' }}">{{ totaux.diff_dj }}</td>
-                                    <td class="align-middle diff-col {{ totaux.diff_blanc < 0 ? 'text-negative' : '' }}">{{ totaux.diff_blanc }}</td>                                    
+                                    <td class="align-middle diff-col {{ totaux.diff_blanc < 0 ? 'text-negative' : '' }}">{{ totaux.diff_blanc }}</td>
                                     <td class="align-middle text-danger">{{ totaux.dechets|number_format(0,'.',' ') }}</td>
                                     <td class="align-middle text-danger">{{ totaux.poubelle|number_format(0,'.',' ') }}</td>
-                                    <td colspan="2"></td>
+                                    <td colspan="3"></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -132,6 +168,7 @@
         </div>
     </div>
 </div>
+
 {% for row in triageData %}
 <div class="modal fade" id="triModal{{ row.prod_id }}" tabindex="-1" aria-labelledby="triModalLabel{{ row.prod_id }}" aria-hidden="true">
     <div class="modal-dialog">
@@ -148,37 +185,41 @@
                     <div class="row">
                         <div class="col-md-4 margin-bottom-sm">
                             <label>OAC</label>
-                            <input type="number" name="oac" class="form-control input-sm" value="{{ row.apres_oac }}">
+                            <input type="number" name="oac" class="form-control input-sm input-triage" value="{{ row.apres_oac }}">
                         </div>
                         <div class="col-md-4 margin-bottom-sm">
                             <label>OC</label>
-                            <input type="number" name="oc" class="form-control input-sm" value="{{ row.apres_oc }}">
+                            <input type="number" name="oc" class="form-control input-sm input-triage" value="{{ row.apres_oc }}">
                         </div>
                         <div class="col-md-4 margin-bottom-sm">
                             <label>OS</label>
-                            <input type="number" name="os" class="form-control input-sm" value="{{ row.apres_os }}">
+                            <input type="number" name="os" class="form-control input-sm input-triage" value="{{ row.apres_os }}">
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 margin-bottom-sm">
                             <label>DJ</label>
-                            <input type="number" name="dj" class="form-control input-sm" value="{{ row.apres_dj }}">
+                            <input type="number" name="dj" class="form-control input-sm input-triage" value="{{ row.apres_dj }}">
                         </div>
                         <div class="col-md-6 margin-bottom-sm">
                             <label>Blanc</label>
-                            <input type="number" name="blanc" class="form-control input-sm" value="{{ row.apres_blanc }}">
+                            <input type="number" name="blanc" class="form-control input-sm input-triage" value="{{ row.apres_blanc }}">
                         </div>
-                    </div>    
+                    </div>
                     <hr style="margin: 15px 0;">
                     <h5 class="text-danger" style="font-weight: bold; margin-bottom: 15px;">Pertes</h5>
                     <div class="row">
                         <div class="col-md-6 margin-bottom-sm">
                             <label>Déchets</label>
-                            <input type="number" name="dechets" class="form-control input-sm" value="{{ row.dechets }}">
+                            <input type="number" name="dechets" class="form-control input-sm input-triage" value="{{ row.dechets }}">
                         </div>
                         <div class="col-md-6 margin-bottom-sm">
-                            <label>Poubelle</label>
-                            <input type="number" name="poubelle" class="form-control input-sm" value="{{ row.poubelle }}">
+                            <label>Poubelle <small class="text-muted">(Calculé)</small></label>
+                            <input type="number" name="poubelle" class="form-control input-sm input-poubelle"
+                                value="{{ row.poubelle }}"
+                                data-avant="{{ row.avant_oac + row.avant_oc + row.avant_os + row.avant_dj + row.avant_blanc }}"
+                                data-conso="{{ row.conso }}"
+                                readonly style="background-color: #e9ecef;">
                         </div>
                     </div>
                     <div class="row margin-top-sm">
@@ -197,7 +238,31 @@
     </div>
 </div>
 {% endfor %}
-{% endblock %}
 
-{% block bloc_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.modal').forEach(function (modal) {
+        const inputs = modal.querySelectorAll('.input-triage');
+        const poubelleInput = modal.querySelector('.input-poubelle');
+        if (!poubelleInput) return;
+
+        const totalAvant = parseInt(poubelleInput.dataset.avant, 10) || 0;
+        const totalConso = parseInt(poubelleInput.dataset.conso, 10) || 0;
+
+        function recalculerPoubelle() {
+            let totalApresEtDechets = 0;
+            inputs.forEach(function (input) {
+                totalApresEtDechets += parseInt(input.value, 10) || 0;
+            });
+            let poubelle = (totalAvant - totalConso) - totalApresEtDechets;
+            if (poubelle < 0) poubelle = 0;
+            poubelleInput.value = poubelle;
+        }
+
+        inputs.forEach(function (input) {
+            input.addEventListener('input', recalculerPoubelle);
+        });
+    });
+});
+</script>
 {% endblock %}

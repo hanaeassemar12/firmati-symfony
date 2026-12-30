@@ -1,24 +1,69 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Ajouter un Client{% endblock %}
+
 {% block body %}
 <div class="container mt-4">
-    <h2>Ajouter un Client / Ferme (Repro)</h2>
-    <form method="POST" action="{{ path('app_client_new') }}">     
-        <div class="mb-3">
-            <label>Raison Sociale (Nom du Client ou Ferme) :</label>
-            <input type="text" name="rs" class="form-control" required>
-        </div>        
-        <div class="mb-3">
-            <label>Téléphone :</label>
-            <input type="text" name="phone" class="form-control" placeholder="Optionnel">
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0">Ajouter un Client / Ferme (Repro)</h4>
         </div>
-        <div class="mb-3 form-check">
-            <input type="checkbox" name="is_ferme" class="form-check-input" value="1" id="is_ferme">
-            <label class="form-check-label" for="is_ferme">
-                Cocher s'il s'agit d'une ferme interne
-            </label>
+        <div class="card-body">
+            <form method="POST" action="{{ path('app_client_new') }}">
+               
+                <div class="mb-3">
+                    <label for="client_type" class="form-label font-weight-bold">Type de Client :</label>
+                    <select id="client_type" name="type" class="form-control" onchange="toggleClientFields()">
+                        <option value="physique">Personne Physique (Particulier)</option>
+                        <option value="morale">Personne Morale (Société)</option>
+                    </select>
+                </div>    
+                <div class="mb-3">
+                    <label for="phone" class="form-label font-weight-bold">Numéro de Téléphone :</label>
+                    <input type="text" id="phone" name="phone" class="form-control" placeholder="06XXXXXXXX">
+                </div>
+                <!--Personne Physique -->
+                <div id="fields_physique" class="client-fields">
+                    <div class="mb-3">
+                        <label for="nom_complet" class="form-label font-weight-bold">Nom et Prénom :</label>
+                        <input type="text" id="nom_complet" name="nom_complet" class="form-control" placeholder="Nom et Prénom">
+                    </div>
+                </div>
+                <!--Personne Morale -->
+                <div id="fields_morale" class="client-fields" style="display: none;">
+                    <div class="mb-3">
+                        <label for="rs" class="form-label font-weight-bold">Nom de la Société (Raison Sociale) :</label>
+                        <input type="text" id="rs" name="rs" class="form-control" placeholder="Raison Sociale">
+                    </div>
+                    <div class="mb-3">
+                        <label for="gerant" class="form-label font-weight-bold">Nom du Gérant :</label>
+                        <input type="text" id="gerant" name="gerant" class="form-control" placeholder="Nom du Gérant">
+                    </div>
+                    <div class="mb-3">
+                        <label for="ice" class="form-label font-weight-bold">ICE :</label>
+                        <input type="text" id="ice" name="ice" class="form-control" placeholder="Numéro ICE">
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{{ path('app_client_index') }}" class="btn btn-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-success">Enregistrer</button>
+                </div>
+            </form>
         </div>
-        <button type="submit" class="btn btn-primary">Enregistrer</button>
-    </form>
+    </div>
 </div>
+<script>
+function toggleClientFields() {
+    let type = document.getElementById('client_type').value;
+    let fieldsPhysique = document.getElementById('fields_physique');
+    let fieldsMorale = document.getElementById('fields_morale');
+    if (type === 'physique') {
+        fieldsPhysique.style.display = 'block';
+        fieldsMorale.style.display = 'none';
+    } else {
+        fieldsPhysique.style.display = 'none';
+        fieldsMorale.style.display = 'block';
+    }
+}
+</script>
 {% endblock %}

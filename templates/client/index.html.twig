@@ -4,14 +4,15 @@
 
 {% block body %}
 <div class="container mt-4">
-    <h2>Liste des Clients / Fermes (Repro)</h2>
-    <a href="{{ path('app_client_new') }}" class="btn btn-success mb-3">Ajouter un Client / Ferme</a>
+    <h2>Liste des Clients</h2>
+    <a href="{{ path('app_client_new') }}" class="btn btn-success mb-3">Ajouter un Client</a>  
     <table class="table table-bordered table-striped">
         <thead class="table-dark">
             <tr>
-                <th>Raison Sociale (RS)</th>
+                <th>Raison Sociale / Nom</th>
                 <th>Téléphone</th>
-                <th>Catégorie</th>
+                <th>Type</th>
+                <th class="text-center">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -20,16 +21,29 @@
                     <td>{{ client.rs }}</td>
                     <td>{{ client.phone | default('-') }}</td>
                     <td>
-                        {% if client.is_ferme == 1 %}
-                            <span class="badge bg-primary">Ferme Interne</span>
+                        {% if client.type_client == 'morale' %}
+                            <span class="badge bg-primary">Personne Morale</span>
                         {% else %}
-                            <span class="badge bg-secondary">Client Externe</span>
+                            <span class="badge bg-info">Personne Physique</span>
                         {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <a href="{{ path('app_client_details', {'id': client.id}) }}" class="btn btn-info btn-xs" title="Voir">
+                            <i class="fa fa-eye"></i>
+                        </a>
+                        <a href="{{ path('app_clients_edit', {'id': client.id}) }}" class="btn btn-warning btn-xs" title="Modifier">
+                            <i class="fa fa-pencil"></i>
+                        </a>
+                        <form method="post" action="{{ path('app_client_delete', {'id': client.id}) }}" style="display:inline-block;" onsubmit="return confirm('Voulez-vous vraiment supprimer ce client ?');">
+                            <button type="submit" class="btn btn-danger btn-xs" title="Supprimer">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
                     </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="3" class="text-center">Aucun client enregistré pour le moment.</td>
+                    <td colspan="4" class="text-center">Aucun client enregistré pour le moment.</td>
                 </tr>
             {% endfor %}
         </tbody>

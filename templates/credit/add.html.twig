@@ -6,7 +6,6 @@
     <style>
         .font-weight-bold { font-weight: bold; }
         .text-navy { color: #1ab394; }
-        /* Style pour harmoniser avec vos autres vues */
         .ibox-title h5 { margin-top: 5px; }
     </style>
 {% endblock %}
@@ -18,7 +17,7 @@
             <div class="ibox float-e-margins">
                 
                 <div class="ibox-title">
-                    <h5 class="text-navy">Configuration du Nouveau Crédit </h5>
+                    <h5 class="text-navy">Configuration du Nouveau Crédit</h5>
                     <div class="ibox-tools">
                         <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
                     </div>
@@ -27,13 +26,19 @@
                 <div class="ibox-content">
                     {{ form_start(form) }}
                         <div class="row">
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold">Type de Crédit</label>
+                                    {{ form_widget(form.type_credit, {'attr': {'class': 'form-control', 'id': 'select_type_credit'}}) }}
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
                                 <div class="form-group">
                                     <label class="small font-weight-bold">Nom ou Référence du Crédit</label>
                                     {{ form_widget(form.nom_credit, {'attr': {'class': 'form-control'}}) }}
                                 </div>
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
                                 <div class="form-group">
                                     <label class="small font-weight-bold">Compte Bancaire associé</label>
                                     {{ form_widget(form.id_banque, {'attr': {'class': 'form-control'}}) }}
@@ -44,7 +49,7 @@
                         <div class="row">
                             <div class="col-md-4 mb-3">
                                 <div class="form-group">
-                                    <label class="small font-weight-bold">Montant Total (TTC)</label>
+                                    <label class="small font-weight-bold">Montant du Capital</label>
                                     <div class="input-group">
                                         {{ form_widget(form.montant_total, {'attr': {'class': 'form-control'}}) }}
                                         <span class="input-group-addon" style="background-color: #cfe2f3; font-weight: bold;">DH</span>
@@ -59,8 +64,25 @@
                             </div>
                             <div class="col-md-4 mb-3">
                                 <div class="form-group">
-                                    <label class="small font-weight-bold">Taux de TVA</label>
+                                    <label class="small font-weight-bold">Taux Taxe / TVA</label>
                                     {{ form_widget(form.tva_taux, {'attr': {'class': 'form-control'}}) }}
+                                    {{ form_errors(form.tva_taux) }}
+                                </div>
+                            </div>
+                        </div>
+
+                        {# SECTION SPÉCIFIQUE IMMOBILIER #}
+                        <div class="row" id="section_immobilier" style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #e9ecef;">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold text-navy">Taux d'intérêt annuel (%)</label>
+                                    {{ form_widget(form.taux_interet, {'attr': {'class': 'form-control'}}) }}
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-group">
+                                    <label class="small font-weight-bold text-navy">Prime d'assurance mensuelle (DH)</label>
+                                    {{ form_widget(form.assurance, {'attr': {'class': 'form-control'}}) }}
                                 </div>
                             </div>
                         </div>
@@ -73,7 +95,9 @@
                                 </div>
                             </div>
                         </div>
+
                         <div class="hr-line-dashed" style="border-top: 1px dashed #e9b24e; margin: 20px 0;"></div>
+
                         <div class="form-group text-right">
                             <a href="{{ path('credit_config_list') }}" class="btn btn-white font-weight-bold">
                                 <i class="fa fa-times"></i> Annuler
@@ -86,4 +110,30 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectType = document.querySelector('select[name$="[type_credit]"]') || document.getElementById('select_type_credit');
+            const sectionImmo = document.getElementById('section_immobilier');
+
+            function toggleFields() {
+                if (!selectType || !sectionImmo) return;
+                
+                // Ila khtarti 'immobilier' (awla l-valeur katali 'immobilier')
+                if (selectType.value === 'immobilier') {
+                    sectionImmo.style.display = 'flex';
+                } else {
+                    sectionImmo.style.display = 'none';
+                }
+            }
+
+            if (selectType) {
+                selectType.addEventListener('change', toggleFields);
+                toggleFields(); // Exécuter au chargement
+            }
+        });
+    </script>
 {% endblock %}

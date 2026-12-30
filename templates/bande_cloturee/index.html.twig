@@ -1,0 +1,169 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Récapitulatif Global - Bandes Clôturées{% endblock %}
+
+{% block body %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0"><i class="fa fa-archive text-primary"></i> Récapitulatif Global (Bandes Clôturées)</h2>
+            <small class="text-muted">Synthèse consolidée par lot clôturé : poussins, réforme, fumier et encaissements restants.</small>
+        </div>
+    </div>
+
+    {# Filtres #}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light font-weight-bold">
+            <i class="fa fa-filter"></i> Filtrer les Bandes Clôturées
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ path('app_bande_cloturee_recap') }}" class="row align-items-end">
+                <div class="col-md-4 mb-2">
+                    <label class="font-weight-bold">Ferme :</label>
+                    <select name="ferme_id" class="form-control">
+                        <option value="">-- Toutes les fermes --</option>
+                        {% for f in fermes %}
+                            <option value="{{ f.id }}" {{ filters.ferme_id == f.id ? 'selected' : '' }}>{{ f.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="font-weight-bold">Clôture Début :</label>
+                    <input type="date" name="date_debut" class="form-control" value="{{ filters.date_debut }}">
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="font-weight-bold">Clôture Fin :</label>
+                    <input type="date" name="date_fin" class="form-control" value="{{ filters.date_fin }}">
+                </div>
+                <div class="col-md-2 mb-2 d-flex">
+                    <button type="submit" class="btn btn-primary mr-2"><i class="fa fa-search"></i> Filtrer</button>
+                    <a href="{{ path('app_bande_cloturee_recap') }}" class="btn btn-outline-secondary" title="Réinitialiser">
+                        <i class="fa fa-refresh"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# Cartes Globales #}
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-info shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Poussins Vendus</div>
+                    <div class="h4 font-weight-bold text-info mb-0">{{ totaux.qte_poussins|number_format(0, '.', ' ') }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Voyages Fumier</div>
+                    <div class="h4 font-weight-bold text-warning mb-0">{{ totaux.voyages_fumier }} V</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">CA Global (Poussins + Réforme + Fumier)</div>
+                    <div class="h4 font-weight-bold text-success mb-0">{{ totaux.ca_global|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Reste à Encaisser (Réforme + Fumier)</div>
+                    <div class="h4 font-weight-bold text-danger mb-0">
+                        {{ (totaux.reste_reforme + totaux.reste_fumier)|number_format(2, '.', ' ') }} DH
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Tableau par bande clôturée #}
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover mb-0">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>Code Lot</th>
+                            <th>Ferme</th>
+                            <th>Mise en place</th>
+                            <th>Clôture</th>
+                            <th class="text-center">Durée</th>
+                            <th class="text-right">Effectif Init.</th>
+                            <th class="text-right">Poussins</th>
+                            <th class="text-right">CA Poussins</th>
+                            <th class="text-right">CA Réforme</th>
+                            <th class="text-right">Voyages Fumier</th>
+                            <th class="text-right">CA Fumier</th>
+                            <th class="text-right">CA Global</th>
+                            <th class="text-right">Reste Réforme</th>
+                            <th class="text-right">Reste Fumier</th>
+                            <th class="text-center">État</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in lignes %}
+                            {% set dateDebValide = l.date_deb and l.date_deb|date('Y') > 1970 %}
+                            {% set dateCloseValide = l.date_close and l.date_close|date('Y') > 1970 %}
+                            <tr>
+                                <td class="font-weight-bold">{{ l.code_lot }}</td>
+                                <td>{{ l.ferme_nom }}</td>
+                                <td>{{ dateDebValide ? l.date_deb|date('d/m/Y') : '-' }}</td>
+                                <td>{{ dateCloseValide ? l.date_close|date('d/m/Y') : '-' }}</td>
+                                <td class="text-center">{{ (dateDebValide and dateCloseValide and l.duree_sem is not null) ? l.duree_sem ~ ' sem.' : '-' }}</td>
+                                <td class="text-right">{{ l.effectif_init|number_format(0, '.', ' ') }}</td>
+                                <td class="text-right">{{ l.qte_poussins|number_format(0, '.', ' ') }}</td>
+                                <td class="text-right">{{ l.ca_poussins|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right">{{ l.ca_reforme|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right">{{ l.voyages_fumier }} V</td>
+                                <td class="text-right">{{ l.ca_fumier|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right font-weight-bold text-success">{{ l.ca_global|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right font-weight-bold {{ l.reste_reforme > 0 ? 'text-danger' : 'text-muted' }}">
+                                    {{ l.reste_reforme|number_format(2, '.', ' ') }}
+                                </td>
+                                <td class="text-right font-weight-bold {{ l.reste_fumier > 0 ? 'text-danger' : 'text-muted' }}">
+                                    {{ l.reste_fumier|number_format(2, '.', ' ') }}
+                                </td>
+                                <td class="text-center">
+                                    {% if l.ca_global > 0 %}
+                                        <span class="badge bg-success text-white">{{ l.statut }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary text-white">{{ l.statut }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="15" class="text-center text-muted py-4">Aucune bande clôturée trouvée.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if lignes|length > 0 %}
+                        <tfoot class="bg-light font-weight-bold">
+                            <tr>
+                                <td colspan="5" class="text-right text-uppercase">Total Général :</td>
+                                <td class="text-right">{{ totaux.effectif_init|number_format(0, '.', ' ') }}</td>
+                                <td class="text-right">{{ totaux.qte_poussins|number_format(0, '.', ' ') }}</td>
+                                <td class="text-right">{{ totaux.ca_poussins|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right">{{ totaux.ca_reforme|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right">{{ totaux.voyages_fumier }} V</td>
+                                <td class="text-right">{{ totaux.ca_fumier|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right text-success">{{ totaux.ca_global|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right text-danger">{{ totaux.reste_reforme|number_format(2, '.', ' ') }}</td>
+                                <td class="text-right text-danger">{{ totaux.reste_fumier|number_format(2, '.', ' ') }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

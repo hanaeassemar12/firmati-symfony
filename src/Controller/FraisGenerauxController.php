@@ -16,45 +16,60 @@ final class FraisGenerauxController extends AbstractController
         $mois = $request->query->get('mois', date('m')); 
         $annee = $request->query->get('annee', date('Y'));
         $sc_id = $request->query->get('sous_compte');
+        $search = $request->query->get('search'); 
+
         $dateDebut = "$annee-$mois-01";
         $dateFin = date("Y-m-t", strtotime($dateDebut)); 
+
         $comptes = $connection->fetchAllAssociative("SELECT id, compte FROM compte_fg");
         $sousComptes = $connection->fetchAllAssociative("SELECT id, souscompte FROM sous_compte_fg");
-        $modes = $connection->fetchAllAssociative("SELECT id, name FROM  type_operation");
+        $modes = $connection->fetchAllAssociative("SELECT id, name FROM type_operation");
         $comptesBancaires = $connection->fetchAllAssociative("SELECT id, contact, rib FROM compte_banquaire");
+
         $params = ['debut' => $dateDebut, 'fin' => $dateFin];
+        
         $sql = "
-                SELECT  fg.id, 
-                    fg.date, 
-                    cfg.compte, 
-                    scfg.souscompte as centre_cout, 
-                    fg.note, 
-                    fg.montant, 
-                    tr.name as mode_reglement
-                FROM frais_generale fg
-                LEFT JOIN compte_fg cfg ON fg.compte_id = cfg.id
-                LEFT JOIN sous_compte_fg scfg ON fg.souscompte_id = scfg.id
-                LEFT JOIN type_operation tr ON fg.type_operation_id = tr.id
-                WHERE fg.date BETWEEN :debut AND :fin
-            ";
+            SELECT fg.id, 
+                fg.date, 
+                cfg.compte, 
+                scfg.souscompte as centre_cout, 
+                fg.note, 
+                fg.montant, 
+                tr.name as mode_reglement
+            FROM frais_generale fg
+            LEFT JOIN compte_fg cfg ON fg.compte_id = cfg.id
+            LEFT JOIN sous_compte_fg scfg ON fg.souscompte_id = scfg.id
+            LEFT JOIN type_operation tr ON fg.type_operation_id = tr.id
+            WHERE fg.date BETWEEN :debut AND :fin
+        ";
+
         if ($sc_id) {
             $sql .= " AND fg.souscompte_id = :sc";
             $params['sc'] = $sc_id;
-        }    
+        }
+
+        // --- AJOUT DE LA RECHERCHE ---
+        if ($search) {
+            $sql .= " AND (fg.note LIKE :search OR cfg.compte LIKE :search OR scfg.souscompte LIKE :search OR fg.montant LIKE :search)";
+            $params['search'] = '%' . $search . '%';
+        }
+
         $sql .= " ORDER BY fg.date DESC";
         $fgs = $connection->fetchAllAssociative($sql, $params);
         $total = array_sum(array_column($fgs, 'montant'));
+
         return $this->render('divers/fgList.html.twig', [
-            'fgs'          => $fgs,
-            'comptes'      => $comptes,    
-            'sousComptes'  => $sousComptes,  
+            'fgs'              => $fgs,
+            'comptes'          => $comptes,    
+            'sousComptes'      => $sousComptes,  
             'comptesBancaires' => $comptesBancaires,
-            'total'        => $total,
-            'modes'        => $modes,
-            'current_mois' => $mois,  
-            'current_an'   => $annee, 
-            'current_sc'   => $sc_id,
-            'menuindex'    => 27
+            'total'            => $total,
+            'modes'            => $modes,
+            'current_mois'     => $mois,  
+            'current_an'       => $annee, 
+            'current_sc'       => $sc_id,
+            'current_search'   => $search, 
+            'menuindex'        => 27
         ]);
     }
     #[Route('/frais/save', name: 'app_frais_generaux_save', methods: ['POST'])]

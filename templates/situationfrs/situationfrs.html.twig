@@ -7,7 +7,7 @@
 {% block stylesheets %}
     <style>
         .detail-section-invest { display: none; margin-top: 20px; }
-        .detail-section { display:none; margin-top:20px; }
+        .detail-section { display: none; margin-top: 20px; }
         .filter-section { background:#fff; padding:20px; border-radius:8px; border: 1px solid #ddd; }
 
         .tr-total {
@@ -16,12 +16,11 @@
         }
         .alignDroit { text-align:right; white-space: nowrap; }
         .table-sm td, .table-sm th { padding: .3rem; font-size: 0.85rem; }
-        
+
         /* Style pour les lignes en retard */
         .bg-overdue { background-color: #f8d7da !important; }
     </style> 
 {% endblock %}
-
 
 {% block body %}
 
@@ -38,26 +37,29 @@
 					</div>
 				</div>
 				<div class="ibox-content">
-			       
-
-                    <form method="GET" action="{{ path('app_rapport_situation') }}">  
+                    <form method="GET" action="{{ path('app_situationfrs_situation') }}">  
                         <div class="row align-items-end">
                             <div class="col-md-3">
                                 <label class="small font-weight-bold">Fournisseur</label>
-                                <select name="fournisseur_id" class="form-control select2" required>
+                                <select name="fournisseur_id" class="form-control select2">
                                     <option value="">-- Sélectionner --</option>
+                                    <option value="all" {{ fournisseur_id == 'all' ? 'selected' : '' }}>Tous les fournisseurs</option>
                                     {% for fr in fournisseurs %}
                                         <option value="{{ fr.id }}" {{ fournisseur_id == fr.id ? 'selected' : '' }}>{{ fr.rs }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
                             <div class="col-md-2">
+                                <div class="custom-control custom-checkbox mb-1">
+                                    <input type="checkbox" name="tout_historique" class="custom-control-input" id="tout_historique" {{ tout_historique ? 'checked' : '' }}>
+                                    <label class="custom-control-label small font-weight-bold" for="tout_historique">Tout l'historique</label>
+                                </div>
                                 <label class="small font-weight-bold">Du</label>
-                                <input type="date" name="date_debut" value="{{ dateDebut }}" class="form-control">
+                                <input type="date" name="date_debut" id="date_debut" value="{{ dateDebut }}" class="form-control" {{ tout_historique ? 'disabled' : '' }}>
                             </div>
                             <div class="col-md-2">
                                 <label class="small font-weight-bold">Au</label>
-                                <input type="date" name="date_fin" value="{{ dateFin }}" class="form-control">
+                                <input type="date" name="date_fin" id="date_fin" value="{{ dateFin }}" class="form-control" {{ tout_historique ? 'disabled' : '' }}>
                             </div>
                             <div class="col-md-2">
                                 <div class="custom-control custom-checkbox mb-1">
@@ -84,7 +86,7 @@
         </div>    
     </div>
 
-    {% if fournisseur_id %}
+    {% if afficher_resultats %}
     <div class="row">
         <div class="col-lg-12">
             <div class="ibox float-e-margins">
@@ -97,46 +99,57 @@
 					</div>
 				</div>
 				<div class="ibox-content" style="overflow-x: scroll;">
-				    <div class="col-md-5">
+				    <div class="col-md-8">
                         <table class="table table-bordered white-bg dataTables">
-                            <thead >
+                            <thead>
                                 <tr>
                                     <th>Fournisseur</th>
                                     <th>Ferme</th>
-                                    <th>Total (DH)</th>
+                                    <th class="text-right">Total (DH)</th>
+                                    <th class="text-right">Réglé (DH)</th>
+                                    <th class="text-right">Reste (DH)</th>
                                     <th class="text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% set grtotalinv = 0 %}
+                                {% set grtotalinv, grregleinv, grresteinv = 0, 0, 0 %}
                                 {% for inv in investissements %}
+                                    {% set regleInv = inv.total_regleinv ?? 0 %}
+                                    {% set resteInv = inv.reste_a_reglerinv ?? 0 %}
                                     {% set grtotalinv = grtotalinv + inv.montant_total_invest %}
+                                    {% set grregleinv = grregleinv + regleInv %}
+                                    {% set grresteinv = grresteinv + resteInv %}
                                     <tr>
                                         <td>{{ inv.fournisseur }}</td>
                                         <td>{{ inv.ferme }}</td>
                                         <td class="alignDroit">{{ inv.montant_total_invest|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit">{{ regleInv|number_format(2, ',', ' ') }}</td>
+                                        <td class="alignDroit font-weight-bold text-danger">{{ resteInv|number_format(2, ',', ' ') }}</td>
                                         <td class="text-center">
                                             <button class="btn btn-info btn-xs py-0" onclick='filtrerInvest({{ inv.fournisseur|json_encode|raw }}, {{ inv.ferme|json_encode|raw }})'>Détails</button>
                                         </td>
                                     </tr>
                                 {% endfor %}
-                                <trstyle="background-color:#fff3cd" >
+                                <tr style="background-color: #e9b24eff; font-weight: bold;">
                                     <td colspan="2">GRAND TOTAL</td>
                                     <td class="alignDroit">{{ grtotalinv|number_format(2, ',', ' ') }}</td>
+                                    <td class="alignDroit">{{ grregleinv|number_format(2, ',', ' ') }}</td>
+                                    <td class="alignDroit">{{ grresteinv|number_format(2, ',', ' ') }}</td>
                                     <td></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
-              </div>  
+             </div>  
         </div> 
     </div> 
+
     <div class="row">  
         <div class="col-lg-12">
               <div class="ibox float-e-margins">
     				<div class="ibox-title">
-    					<h5> Dépenses et Reglement fournisseur </h5>
+    					<h5>Dépenses et Reglement fournisseur</h5>
     					<div class="ibox-tools">
     						<a class="collapse-link">
     							<i class="fa fa-chevron-up"></i>
@@ -148,8 +161,9 @@
                          <h1 class="text-center">Total depenses par ferme</h1>
                           <div class="table-responsive"> 
                         <table class="table table-sm table-bordered bg-white shadow-sm">
-                            <thead >
+                            <thead>
                                 <tr>
+                                    {% if fournisseur_id == 'all' %}<th>Fournisseur</th>{% endif %}
                                     <th>Ferme</th>
                                     <th>Affaire</th>
                                     <th>Qte</th>
@@ -163,31 +177,32 @@
                             <tbody>
                                 {% set totalqte, totaldep, totalRegle, totalResteNonEchu, totalResteEchu = 0, 0, 0, 0, 0 %}
                                 {% for res in resumeFermes %}
-                                    {% set isOverdue = (res.status == 'overdue') %}
-                                    {% set resteEchu = isOverdue ? res.reste_a_regler : 0 %}
-                                    {% set resteNonEchu = not isOverdue ? res.reste_a_regler : 0 %}
-                                    
+                                    {% set resteEchu = res.reste_echu ?? 0 %}
+                                    {% set resteNonEchu = res.reste_non_echu ?? 0 %}
+                                    {% set isOverdue = (resteEchu > 0.009) %}
+
                                     {% set totalqte = totalqte + res.quantite %}
                                     {% set totaldep = totaldep + res.montant_total_depenses %}
                                     {% set totalRegle = totalRegle + res.total_regle %}
                                     {% set totalResteNonEchu = totalResteNonEchu + resteNonEchu %}
                                     {% set totalResteEchu = totalResteEchu + resteEchu %}
-    
+
                                     <tr style="background-color: {{ isOverdue ? '#fff3cd' : '#fff' }}">
+                                        {% if fournisseur_id == 'all' %}<td>{{ res.fournisseur ?? '' }}</td>{% endif %}
                                         <td>{{ res.nom }}</td>
                                         <td>{{ res.reference }}</td>
                                         <td class="alignDroit">{{ res.quantite|number_format(2, ',', ' ') }}</td>
                                         <td class="alignDroit">{{ res.montant_total_depenses|number_format(2, ',', ' ') }}</td>
                                         <td class="alignDroit">{{ res.total_regle|number_format(2, ',', ' ') }}</td>
-                                        <td class="alignDroit text-muted">{{ resteNonEchu > 0 ? resteNonEchu|number_format(2, ',', ' ') : "-" }}</td>
-                                        <td class="alignDroit font-weight-bold text-danger">{{ resteEchu > 0 ? resteEchu|number_format(2, ',', ' ') : "-" }}</td>
+                                        <td class="alignDroit text-muted">{{ resteNonEchu > 0.009 ? resteNonEchu|number_format(2, ',', ' ') : "-" }}</td>
+                                        <td class="alignDroit font-weight-bold text-danger">{{ resteEchu > 0.009 ? resteEchu|number_format(2, ',', ' ') : "-" }}</td>
                                         <td class="text-center">
-                                            <button class="btn btn-sm btn-outline-primary py-0" onclick="filtrerDetails('{{ res.nom|e('js') }}', '{{ res.reference|e('js') }}')">Voir</button>
+                                            <button class="btn btn-sm btn-outline-primary py-0" onclick="filtrerDetails('{{ res.nom|e('js') }}', '{{ res.reference|e('js') }}', '{{ (res.fournisseur ?? '')|e('js') }}')">Voir</button>
                                         </td>
                                     </tr>
                                 {% endfor %}
-                                <tr style="background-color:#54A879">
-                                    <td colspan="2">TOTAL</td>
+                                <tr style="background-color: #e9b24eff; font-weight: bold;">
+                                    <td colspan="{{ fournisseur_id == 'all' ? 3 : 2 }}">TOTAL</td>
                                     <td class="alignDroit">{{ totalqte|number_format(2, ',', ' ') }}</td>
                                     <td class="alignDroit">{{ totaldep|number_format(2, ',', ' ') }}</td>
                                     <td class="alignDroit">{{ totalRegle|number_format(2, ',', ' ') }}</td>
@@ -196,20 +211,26 @@
                                     <td></td>
                                 </tr>
                             </tbody>
-                    </table>
-                </div>
+                        </table>
+                        </div>
                     </div>
                     <div class="col-md-5">
-                    
                         <h1 class="text-center">Derniers règlements</h1>
-                            <div class="table-responsive"> 
+                        <div class="table-responsive"> 
                             <table class="table table-sm table-bordered bg-white shadow-sm mb-2">
-                                <thead >
-                                    <tr><th>Date</th><th>Montant</th><th>Dispatch</th><th>Mode</th></tr>
+                                <thead>
+                                    <tr>
+                                        {% if fournisseur_id == 'all' %}<th>Fournisseur</th>{% endif %}
+                                        <th>Date</th>
+                                        <th>Montant</th>
+                                        <th>Dispatch</th>
+                                        <th>Mode</th>
+                                    </tr>
                                 </thead>
                                 <tbody>
                                     {% for d in reglementFrs %}
                                         <tr {{ loop.index > 10 ? 'class="ligne-reg-extra d-none"' : '' }}>
+                                            {% if fournisseur_id == 'all' %}<td>{{ d.fournisseur ?? '' }}</td>{% endif %}
                                             <td>{{ d.date_reg }}</td>
                                             <td class="alignDroit">{{ d.montant|number_format(2, ',', ' ') }}</td>
                                             <td class="alignDroit">{{ d.montant_dispatche|number_format(2, ',', ' ') }}</td>
@@ -229,10 +250,11 @@
                             </div>
                         {% endif %}
                     </div>
-            </div>
                 </div>
+              </div>
         </div>
-     </div>
+    </div>
+
     <div class="row"> 
         <div class="col-lg-12">
           <div class="ibox float-e-margins">
@@ -246,20 +268,26 @@
     				</div>
         		<div class="ibox-content" style="overflow-x: scroll;">			
                     <div id="sectionDétailInvest" class="detail-section-invest card shadow-sm mb-4">
-                    <!--div class="card-header bg-info text-white d-flex justify-content-between">
-                       
-                        <button class="btn btn-sm btn-light" onclick="document.getElementById('sectionDétailInvest').style.display='none'">X</button>
-                    </div-->
                         <div class="card-body p-2">
                         <table class="table table-sm table-bordered mb-0">
                             <thead class="thead-light">
-                                <tr><th>Date</th><th>Ferme</th><th class="text-right">Total</th><th class="text-right">Réglé</th><th class="text-right">Reste</th></tr>
+                                <tr>
+                                    <th>Date</th>
+                                    {% if fournisseur_id == 'all' %}<th>Fournisseur</th>{% endif %}
+                                    <th>Ferme</th>
+                                    <th>Description / N° BL</th>
+                                    <th class="text-right">Total</th>
+                                    <th class="text-right">Réglé</th>
+                                    <th class="text-right">Reste</th>
+                                </tr>
                             </thead>
                             <tbody>
                                 {% for idat in investissementsDetails %}
                                     <tr class="ligne-invest-detail" data-frs="{{ idat.fournisseur }}" data-ferme="{{ idat.ferme }}">
                                         <td>{{ idat.date_invest|date('d/m/Y') }}</td>
+                                        {% if fournisseur_id == 'all' %}<td>{{ idat.fournisseur }}</td>{% endif %}
                                         <td>{{ idat.ferme }}</td>
+                                        <td>{{ idat.description }}</td>
                                         <td class="alignDroit">{{ idat.total|number_format(2, ',', ' ') }}</td>
                                         <td class="alignDroit">{{ idat.regle|number_format(2, ',', ' ') }}</td>
                                         <td class="alignDroit">{{ idat.reste|number_format(2, ',', ' ') }}</td>
@@ -267,8 +295,8 @@
                                 {% endfor %}
                             </tbody>
                             <tfoot>
-                                <tr style="background-color:#67D697">
-                                    <td colspan="2">TOTAL FILTRÉ</td>
+                                <tr style="background-color: #e9b24eff;">
+                                    <td colspan="{{ fournisseur_id == 'all' ? 4 : 3 }}">TOTAL FILTRÉ</td>
                                     <td id="tot-inv-total" class="alignDroit">0,00</td>
                                     <td id="tot-inv-regle" class="alignDroit">0,00</td>
                                     <td id="tot-inv-reste" class="alignDroit">0,00</td>
@@ -280,71 +308,112 @@
                 </div>  
           </div>
          </div>
-     </div>     
+    </div>     
+
     <div class="row"> 
-            <div class="col-lg-12">
-                <div class="ibox float-e-margins">
-    				<div class="ibox-title">
-    					<h5>Detail des dépenses</h5>
-    					<div class="ibox-tools">
-    						<a class="collapse-link">
-    							<i class="fa fa-chevron-up"></i>
-    						</a>
-    					</div>
-    				</div>
-        			<div class="ibox-content" style="overflow-x: scroll;">		
-                        <div id="sectionDepenses" class="detail-section card shadow-sm">
-                            <!--div class="card-header bg-secondary text-white d-flex justify-content-between">
-                                <h5 class="mb-0">Détails des Dépenses</h5>
-                                <button class="btn btn-sm btn-light" onclick="document.getElementById('sectionDepenses').style.display='none'">X</button>
-                            </div-->
-                            <div class="card-body p-2">
-                                <table class="table table-sm table-bordered mb-0">
-                                    <thead >
-                                        <tr>
-                                            <th>Date</th><th>Ferme</th><th>Affaire</th><th>Description</th>
-                                            <th>Qte</th><th>P.U</th><th>Total</th><th>Réglé</th><th>Impayé</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for d in depenses %}
-                                            <tr class="ligne-detail" data-ferme="{{ d.ferme }}" data-affaire="{{ d.affaire }}">
-                                                <td>{{ d.datedep|date('d/m/Y') }}</td>
-                                                <td>{{ d.ferme }}</td><td>{{ d.affaire }}</td><td>{{ d.description }}</td>
-                                                <td class="alignDroit">{{ d.quantite|number_format(2, ',', ' ') }}</td>
-                                                <td class="alignDroit">{{ d.prixunitaire|number_format(2, ',', ' ') }}</td>
-                                                <td class="alignDroit">{{ d.total|number_format(2, ',', ' ') }}</td>
-                                                <td class="alignDroit">{{ d.total_regle|number_format(2, ',', ' ') }}</td>
-                                                <td class="alignDroit">{{ d.reste|number_format(2, ',', ' ') }}</td>
-                                            </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr style="background-color:#67D697">
-                                            <td colspan="4">TOTAL SÉLECTION</td>
-                                            <td id="tot-dep-qte" class="alignDroit">0,00</td>
-                                            <td></td>
-                                            <td id="tot-dep-total" class="alignDroit">0,00</td>
-                                            <td id="tot-dep-regle" class="alignDroit">0,00</td>
-                                            <td id="tot-dep-reste" class="alignDroit">0,00</td>
-                                        </tr>
-                                    </tfoot>
-                            </table>
-                            </div>
+        <div class="col-lg-12">
+            <div class="ibox float-e-margins">
+				<div class="ibox-title">
+					<h5>Detail des dépenses</h5>
+					<div class="ibox-tools">
+						<a class="collapse-link">
+							<i class="fa fa-chevron-up"></i>
+						</a>
+					</div>
+				</div>
+    			<div class="ibox-content" style="overflow-x: scroll;">
+                    <div class="row mb-3" style="margin-bottom: 12px;">
+                        <div class="col-md-3">
+                            <label class="small font-weight-bold">Date début (dépense)</label>
+                            <input type="date" id="searchDepDateFrom" class="form-control input-sm" onchange="applyDepenseSearch()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small font-weight-bold">Date fin (dépense)</label>
+                            <input type="date" id="searchDepDateTo" class="form-control input-sm" onchange="applyDepenseSearch()">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small font-weight-bold">Recherche (Montant, Description, Ferme, Affaire)</label>
+                            <input type="text" id="searchDepText" class="form-control input-sm" placeholder="Ex: 12500, aliment, BL..." onkeyup="applyDepenseSearch()">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-default btn-sm btn-block" style="margin-top: 22px;" onclick="resetDepenseSearch()">Réinitialiser</button>
                         </div>
                     </div>
-                </div> 
+
+                    <div id="sectionDepenses" class="detail-section card shadow-sm">
+                        <div class="card-body p-2">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        {% if fournisseur_id == 'all' %}<th>Fournisseur</th>{% endif %}
+                                        <th>Ferme</th>
+                                        <th>Affaire</th>
+                                        <th>Description</th>
+                                        <th>Qte</th>
+                                        <th>P.U</th>
+                                        <th>Total</th>
+                                        <th>Réglé</th>
+                                        <th>Impayé</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="depensesTableBody">
+                                    {% for d in depenses %}
+                                        <tr class="ligne-detail"
+                                            data-date="{{ d.datedep|date('Y-m-d') }}"
+                                            data-frs="{{ d.fournisseur ?? '' }}"
+                                            data-ferme="{{ d.ferme ?? '-' }}"
+                                            data-affaire="{{ d.affaire ?? '-' }}">
+                                            <td>{{ d.datedep|date('d/m/Y') }}</td>
+                                            {% if fournisseur_id == 'all' %}<td>{{ d.fournisseur ?? '' }}</td>{% endif %}
+                                            <td>{{ d.ferme ?? '-' }}</td>
+                                            <td>{{ d.affaire ?? '-' }}</td>
+                                            <td>{{ d.description }}</td>
+                                            <td class="alignDroit">{{ d.quantite|number_format(2, ',', ' ') }}</td>
+                                            <td class="alignDroit">{{ d.prixunitaire|number_format(2, ',', ' ') }}</td>
+                                            <td class="alignDroit">{{ d.total|number_format(2, ',', ' ') }}</td>
+                                            <td class="alignDroit">{{ d.total_regle|number_format(2, ',', ' ') }}</td>
+                                            <td class="alignDroit font-weight-bold text-danger">
+                                                {{ d.reste|number_format(2, ',', ' ') }}
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr id="emptyDepensesInitial">
+                                            <td colspan="{{ fournisseur_id == 'all' ? 10 : 9 }}" class="text-center text-muted">Aucune dépense impayée trouvée pour cette période</td>
+                                        </tr>
+                                    {% endfor %}
+                                    <tr id="noMatchDepensesRow" style="display: none;">
+                                        <td colspan="{{ fournisseur_id == 'all' ? 10 : 9 }}" class="text-center text-muted">Aucune dépense ne correspond à votre recherche</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="background-color: #e9b24eff;">
+                                        <td colspan="{{ fournisseur_id == 'all' ? 5 : 4 }}">TOTAL SÉLECTION</td>
+                                        <td id="tot-dep-qte" class="alignDroit">0,00</td>
+                                        <td></td>
+                                        <td id="tot-dep-total" class="alignDroit">0,00</td>
+                                        <td id="tot-dep-regle" class="alignDroit">0,00</td>
+                                        <td id="tot-dep-reste" class="alignDroit">0,00</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div> 
-       </div> 
+        </div> 
+    </div>
 </div>
-    {% endif %}
+{% endif %}
 
 {% endblock %}
 
 {% block bloc_js %}
 <script>
     const formatter = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    
+    const isAllSuppliers = {{ fournisseur_id == 'all' ? 'true' : 'false' }};
+    let currentFilter = { nomFerme: null, refAffaire: null, frs: '' };
+
     function parseVal(text) {
         return parseFloat(text.replace(/\s/g,'').replace(',','.')) || 0;
     }
@@ -359,44 +428,102 @@
             ligne.style.display = match ? '' : 'none';
             if (match) {
                 const tds = ligne.querySelectorAll('td');
-                tT += parseVal(tds[2].innerText);
-                tR += parseVal(tds[3].innerText);
-                tRes += parseVal(tds[4].innerText);
+                const offset = isAllSuppliers ? 1 : 0;
+                tT += parseVal(tds[3 + offset].innerText);
+                tR += parseVal(tds[4 + offset].innerText);
+                tRes += parseVal(tds[5 + offset].innerText);
             }
         });
-        
+
         document.getElementById('tot-inv-total').innerText = formatter.format(tT);
         document.getElementById('tot-inv-regle').innerText = formatter.format(tR);
         document.getElementById('tot-inv-reste').innerText = formatter.format(tRes);
         section.scrollIntoView({ behavior: 'smooth' });
     }
 
-    function filtrerDetails(nomFerme, refAffaire) {
+    function filtrerDetails(nomFerme, refAffaire, frs = '') {
+        currentFilter = { nomFerme, refAffaire, frs };
+        applyDepenseSearch(true);
+    }
+
+    function applyDepenseSearch(shouldScroll = false) {
         const section = document.getElementById('sectionDepenses');
         section.style.display = 'block';
+
+        const dateFrom = document.getElementById('searchDepDateFrom')?.value || '';
+        const dateTo = document.getElementById('searchDepDateTo')?.value || '';
+        const query = (document.getElementById('searchDepText')?.value || '').trim().toLowerCase();
+        const normalizedQuery = query.replace(/\s+/g, '').replace(',', '.');
+
         let q = 0, t = 0, r = 0, i = 0;
+        let visibleCount = 0;
 
         document.querySelectorAll('.ligne-detail').forEach(ligne => {
-            const match = (ligne.dataset.ferme === nomFerme && ligne.dataset.affaire === refAffaire);
+            const matchFrs = !isAllSuppliers || !currentFilter.frs || (ligne.dataset.frs === currentFilter.frs);
+            const matchFermeAff = !currentFilter.nomFerme || (ligne.dataset.ferme === currentFilter.nomFerme && ligne.dataset.affaire === currentFilter.refAffaire);
+
+            const rowDate = ligne.dataset.date || '';
+            const matchDateFrom = !dateFrom || (rowDate >= dateFrom);
+            const matchDateTo = !dateTo || (rowDate <= dateTo);
+
+            const rowText = ligne.innerText.toLowerCase();
+            const rowNormalized = rowText.replace(/\s+/g, '').replace(',', '.');
+            const matchText = !query || rowText.includes(query) || (normalizedQuery && rowNormalized.includes(normalizedQuery));
+
+            const match = matchFrs && matchFermeAff && matchDateFrom && matchDateTo && matchText;
             ligne.style.display = match ? '' : 'none';
+
             if (match) {
+                visibleCount++;
                 const tds = ligne.querySelectorAll('td');
-                q += parseVal(tds[4].innerText);
-                t += parseVal(tds[6].innerText);
-                r += parseVal(tds[7].innerText);
-                i += parseVal(tds[8].innerText);
+                const offset = isAllSuppliers ? 1 : 0;
+                q += parseVal(tds[4 + offset].innerText);
+                t += parseVal(tds[6 + offset].innerText);
+                r += parseVal(tds[7 + offset].innerText);
+                i += parseVal(tds[8 + offset].innerText);
             }
         });
+
+        const noMatchRow = document.getElementById('noMatchDepensesRow');
+        const hasAnyDetailRows = document.querySelectorAll('.ligne-detail').length > 0;
+        if (noMatchRow && hasAnyDetailRows) {
+            noMatchRow.style.display = visibleCount === 0 ? '' : 'none';
+        }
 
         document.getElementById('tot-dep-qte').innerText = formatter.format(q);
         document.getElementById('tot-dep-total').innerText = formatter.format(t);
         document.getElementById('tot-dep-regle').innerText = formatter.format(r);
         document.getElementById('tot-dep-reste').innerText = formatter.format(i);
-        section.scrollIntoView({ behavior: 'smooth' });
+
+        if (shouldScroll) {
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    function resetDepenseSearch() {
+        document.getElementById('searchDepDateFrom').value = '';
+        document.getElementById('searchDepDateTo').value = '';
+        document.getElementById('searchDepText').value = '';
+        currentFilter = { nomFerme: null, refAffaire: null, frs: '' };
+        applyDepenseSearch(false);
     }
 
     document.getElementById('toutes_fermes')?.addEventListener('change', function () {
         document.getElementById('ferme_id').disabled = this.checked;
+    });
+    document.getElementById('tout_historique')?.addEventListener('change', function () {
+        document.getElementById('date_debut').disabled = this.checked;
+        document.getElementById('date_fin').disabled = this.checked;
+    });
+    document.getElementById('btnVoirToutReg')?.addEventListener('click', function () {
+        document.querySelectorAll('.ligne-reg-extra').forEach(tr => tr.classList.remove('d-none'));
+        this.classList.add('d-none');
+        document.getElementById('btnReduireReg')?.classList.remove('d-none');
+    });
+    document.getElementById('btnReduireReg')?.addEventListener('click', function () {
+        document.querySelectorAll('.ligne-reg-extra').forEach(tr => tr.classList.add('d-none'));
+        this.classList.add('d-none');
+        document.getElementById('btnVoirToutReg')?.classList.remove('d-none');
     });
 </script>
 {% endblock %}

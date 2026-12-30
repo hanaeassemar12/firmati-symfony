@@ -1,0 +1,320 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Situation Clients - Réforme{% endblock %}
+
+{% block body %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Situation Clients - Réforme</h2>
+        <a href="{{ path('app_reforme_index') }}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Liste des Ventes Réforme
+        </a>
+    </div>
+
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    {# Bloc Filtres #}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light fw-bold">
+            <i class="fa fa-filter"></i> Filtrer la Situation
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ path('app_reforme_situation') }}" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Client :</label>
+                    <select name="client_id" class="form-control">
+                        <option value="">-- Tous les clients --</option>
+                        {% for c in clients %}
+                            <option value="{{ c.id }}" {{ filters.client_id == c.id ? 'selected' : '' }}>{{ c.rs }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Ferme :</label>
+                    <select name="ferme_id" class="form-control">
+                        <option value="">-- Toutes --</option>
+                        {% for f in fermes %}
+                            <option value="{{ f.id }}" {{ filters.ferme_id == f.id ? 'selected' : '' }}>{{ f.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Date Début :</label>
+                    <input type="date" name="date_debut" class="form-control" value="{{ filters.date_debut }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Date Fin :</label>
+                    <input type="date" name="date_fin" class="form-control" value="{{ filters.date_fin }}">
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fa fa-search"></i> Filtrer
+                    </button>
+                    <a href="{{ path('app_reforme_situation') }}" class="btn btn-outline-secondary">
+                        <i class="fa fa-refresh"></i> Réinitialiser
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# Cartes Récapitulatives : Montant Total, Total Payé, Total Impayé #}
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Montant Total Ventes</div>
+                    <div class="fs-4 fw-bold text-primary">{{ totaux.total|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Total Payé</div>
+                    <div class="fs-4 fw-bold text-success">{{ totaux.paye|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Total Impayé (Reste / Crédit)</div>
+                    <div class="fs-4 fw-bold text-danger">{{ totaux.impaye|number_format(2, '.', ' ') }} DH</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Tableau Situation des Clients : Réforme #}
+    <div class="card shadow-sm">
+        <div class="card-header bg-light fw-bold">
+            <i class="fa fa-users"></i> Situation des Clients : Réforme
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date Vente</th>
+                            <th>Client</th>
+                            <th>Ferme / Bât.</th>
+                            <th>Sexe</th>
+                            <th class="text-end">Sujets</th>
+                            <th class="text-end">Tonnage</th>
+                            <th class="text-end">Prix Unitaire</th>
+                            <th class="text-end">Montant Total</th>
+                            <th class="text-end">Montant Payé</th>
+                            <th class="text-end">Reste (Crédit)</th>
+                            <th class="text-center">État</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in ventes %}
+                            {% set reste = (v.montant_total - v.montant_paye) %}
+                            <tr>
+                                <td>{{ v.date_vente|date('Y-m-d') }}</td>
+                                <td class="fw-semibold">{{ v.client_nom ?? '-' }}</td>
+                                <td>{{ v.ferme_nom ?? '-' }}{% if v.batiment %} ({{ v.batiment }}){% endif %}</td>
+                                <td>
+                                    {% if v.sexe == 'M' %}
+                                        <span class="badge bg-primary">Mâle</span>
+                                    {% elseif v.sexe == 'F' %}
+                                        <span class="badge bg-warning text-dark">Femelle</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">{{ v.nombre_sujets|number_format(0, '.', ' ') }}</td>
+                                <td class="text-end">{{ v.poids_kg|number_format(2, '.', ' ') }}</td>
+                                <td class="text-end">{{ v.prix_unitaire|number_format(2, '.', ' ') }} DH</td>
+                                <td class="text-end fw-bold">{{ v.montant_total|number_format(2, '.', ' ') }} DH</td>
+                                <td class="text-end text-success fw-semibold">{{ v.montant_paye|number_format(2, '.', ' ') }} DH</td>
+                                <td class="text-end text-danger fw-semibold">{{ reste|number_format(2, '.', ' ') }} DH</td>
+                                <td class="text-center">
+                                    {% if reste <= 0.009 %}
+                                        <span class="badge bg-primary">Payé</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Impayé / Crédit</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <button type="button"
+                                            class="btn btn-success btn-sm btn-reglement"
+                                            data-toggle="modal"
+                                            data-target="#reglementModal"
+                                            data-id="{{ v.id }}"
+                                            data-client="{{ v.client_nom }}"
+                                            data-date="{{ v.date_vente|date('d/m/Y') }}"
+                                            data-total="{{ v.montant_total }}"
+                                            data-paye="{{ v.montant_paye }}"
+                                            data-typereg="{{ v.type_reg ?? 1 }}"
+                                            data-compte="{{ v.compte_destination ?? 'CND' }}"
+                                            data-numpiece="{{ v.num_piece ?? '' }}"
+                                            data-echeance="{{ v.date_echeance ? v.date_echeance|date('Y-m-d') : '' }}"
+                                            data-fournisseur="{{ v.fournisseur_id ?? '' }}">
+                                        <i class="fa fa-money"></i> Règlement
+                                    </button>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="12" class="text-center text-muted py-4">Aucune vente trouvée pour ces critères.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if ventes|length > 0 %}
+                        <tfoot class="table-secondary fw-bold">
+                            <tr>
+                                <td colspan="4" class="text-end text-uppercase">Total :</td>
+                                <td class="text-end">{{ totaux.sujets|number_format(0, '.', ' ') }}</td>
+                                <td class="text-end">{{ totaux.tonnage|number_format(2, '.', ' ') }}</td>
+                                <td></td>
+                                <td class="text-end">{{ totaux.total|number_format(2, '.', ' ') }} DH</td>
+                                <td class="text-end text-success">{{ totaux.paye|number_format(2, '.', ' ') }} DH</td>
+                                <td class="text-end text-danger">{{ totaux.impaye|number_format(2, '.', ' ') }} DH</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Modale Règlement Séparée #}
+<div class="modal fade" id="reglementModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="reglementForm"
+                  method="POST"
+                  action="{{ path('app_reforme_reglement', {'id': 0}) }}"
+                  data-action-template="{{ path('app_reforme_reglement', {'id': 0}) }}">
+                <input type="hidden" name="redirect_to" value="{{ app.request.uri }}">
+                <div class="modal-header bg-success text-white">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fermer"><span aria-hidden="true">&times;</span></button>
+                    <h5 class="modal-title"><i class="fa fa-money"></i> Règlement Vente Réforme</h5>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border d-flex justify-content-between">
+                        <div><strong>Client :</strong> <span id="modal_client_nom"></span> (<span id="modal_date_vente"></span>)</div>
+                        <div><strong>Montant Total :</strong> <span id="modal_montant_total" class="text-primary fw-bold"></span> DH</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Montant Payé (DH) :</label>
+                            <input type="number" step="0.01" name="montant_paye" id="modal_montant_paye" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Reste Impayé (DH) :</label>
+                            <input type="text" id="modal_reste_preview" class="form-control bg-light text-danger fw-bold" readonly>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Mode de Règlement :</label>
+                            <select name="mode_paiement" id="modal_mode_paiement" class="form-control" required>
+                                <option value="1">Espèce</option>
+                                <option value="2">Chèque</option>
+                                <option value="3">Effet</option>
+                                <option value="4">Virement</option>
+                                <option value="7">Versement</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="modal_extra_fields" style="display: none;" class="row border p-3 bg-light rounded">
+                        <div class="col-md-3 mb-2">
+                            <label class="form-label">Compte / Destination :</label>
+                            <select name="compte_destination" id="modal_compte" class="form-control">
+                                <option value="CND">CND</option>
+                                <option value="Agro">Agro</option>
+                                <option value="Fellah">Compte Fellah</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="form-label">N° Chèque / Effet :</label>
+                            <input type="text" name="num_piece" id="modal_num_piece" class="form-control">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="form-label">Date d'échéance :</label>
+                            <input type="date" name="date_echeance" id="modal_echeance" class="form-control">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="form-label">Endosser à :</label>
+                            <select name="fournisseur_id" id="modal_fournisseur" class="form-control">
+                                <option value="">-- Aucun --</option>
+                                {% for f in fournisseurs %}
+                                    <option value="{{ f.id }}">{{ f.nom }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-success"><i class="fa fa-save"></i> Enregistrer le règlement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const reglementForm = document.getElementById('reglementForm');
+    const modalPaye = document.getElementById('modal_montant_paye');
+    const modalReste = document.getElementById('modal_reste_preview');
+    const modalMode = document.getElementById('modal_mode_paiement');
+    const modalExtra = document.getElementById('modal_extra_fields');
+    let currentTotal = 0;
+
+    function toggleExtra() {
+        if (modalMode.value === '2' || modalMode.value === '3') {
+            modalExtra.style.display = 'flex';
+        } else {
+            modalExtra.style.display = 'none';
+        }
+    }
+
+    function updateReste() {
+        const paye = parseFloat(modalPaye.value) || 0;
+        modalReste.value = (currentTotal - paye).toFixed(2);
+    }
+
+    document.querySelectorAll('.btn-reglement').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const id = this.dataset.id;
+            currentTotal = parseFloat(this.dataset.total) || 0;
+            const paye = parseFloat(this.dataset.paye) || 0;
+
+            const actionTemplate = reglementForm.dataset.actionTemplate;
+            reglementForm.action = actionTemplate.replace(/\/0(\?|$)/, '/' + id + '$1');
+            document.getElementById('modal_client_nom').innerText = this.dataset.client || '-';
+            document.getElementById('modal_date_vente').innerText = this.dataset.date || '';
+            document.getElementById('modal_montant_total').innerText = currentTotal.toFixed(2);
+
+            modalPaye.value = paye.toFixed(2);
+            modalMode.value = this.dataset.typereg || '1';
+            document.getElementById('modal_compte').value = this.dataset.compte || 'CND';
+            document.getElementById('modal_num_piece').value = this.dataset.numpiece || '';
+            document.getElementById('modal_echeance').value = this.dataset.echeance || '';
+            document.getElementById('modal_fournisseur').value = this.dataset.fournisseur || '';
+
+            updateReste();
+            toggleExtra();
+        });
+    });
+
+    modalPaye?.addEventListener('input', updateReste);
+    modalMode?.addEventListener('change', toggleExtra);
+});
+</script>
+{% endblock %}

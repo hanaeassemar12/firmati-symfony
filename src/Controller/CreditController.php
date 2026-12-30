@@ -12,9 +12,64 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CreditController extends AbstractController
 {
+#[Route('/credit/export-excel/{id}', name: 'credit_export_excel')]
+public function exportExcel($id, Connection $connection): Response
+{
+    // 1. Récupération des données du crédit
+    $credit = $connection->fetchAssociative("SELECT c.*, b.rib FROM credit c JOIN compte_banquaire b ON c.id = b.id WHERE c.id_credit = ?", [$id]);
+    $echeances = $connection->fetchAllAssociative("SELECT * FROM tab_amortissement WHERE id_credit = ? ORDER BY date_echeance ASC", [$id]);
+
+    if (!$credit) {
+        $this->addFlash('error', 'Dossier introuvable.');
+        return $this->redirectToRoute('credit_config_list');
+    }
+
+    // 2. Création de la feuille Excel
+    $spreadsheet = new Spreadsheet();
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->setTitle('Échéancier Crédit');
+
+    // En-têtes et Informations générales
+    $sheet->setCellValue('A1', 'TABLEAU D\'AMORTISSEMENT CRÉDIT');
+    $sheet->setCellValue('A3', 'Nom du Crédit :')->setCellValue('B3', $credit['nom_credit']);
+    $sheet->setCellValue('A4', 'Compte Bancaire (RIB) :')->setCellValue('B4', $credit['rib']);
+    $sheet->setCellValue('A5', 'Montant Total Capital :')->setCellValue('B5', number_format($credit['montant_total'], 2, '.', ' ') . ' DH');
+
+    // Colonnes du Tableau d'amortissement
+    $headers = ['N° Échéance', 'Date Échéance', 'Amortissement / HT (DH)', 'Taxe / TVA (DH)', 'Mensualité Totale (DH)', 'Statut'];
+    $sheet->fromArray($headers, NULL, 'A7');
+
+    $row = 8;
+    foreach ($echeances as $index => $ech) {
+        $sheet->setCellValue('A' . $row, $index + 1);
+        $sheet->setCellValue('B' . $row, (new \DateTime($ech['date_echeance']))->format('d/m/Y'));
+        $sheet->setCellValue('C' . $row, $ech['loyer']);
+        $sheet->setCellValue('D' . $row, $ech['tva']);
+        $sheet->setCellValue('E' . $row, $ech['total']);
+        $sheet->setCellValue('F' . $row, $ech['paid'] ? 'Payé' : 'En attente');
+        $row++;
+    }
+
+    // Téléchargement direct
+    $response = new StreamedResponse(function () use ($spreadsheet) {
+        $writer = new Xlsx($spreadsheet);
+        $writer->save('php://output');
+    });
+
+    $filename = 'Echeancier_Credit_' . str_replace(' ', '_', $credit['nom_credit']) . '.xlsx';
+    $response->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    $response->headers->set('Content-Disposition', 'attachment;filename="' . $filename . '"');
+    $response->headers->set('Cache-Control', 'max-age=0');
+
+    return $response;
+}
+
   #[Route('/credit/list', name: 'credit_config_list')]
     public function creditList(Request $request, Connection $connection): Response
     {
@@ -56,15 +111,13 @@ class CreditController extends AbstractController
                 SUM(CASE WHEN t.paid = 0 THEN t.total ELSE 0 END) as reste_a_payer
             FROM tab_amortissement t
             JOIN credit c ON t.id_credit = c.id_credit
-        ";
-        
+        ";   
         $paramsStats = [];
         // Ajoute une condition WHERE à la requête des stats si l'utilisateur a choisi un compte spécifique.
         if ($compteId) {
             $sqlStats .= " WHERE c.id = ?";
             $paramsStats = [$compteId];
-        }
-        
+        }   
         $stats = $connection->fetchAssociative($sqlStats, $paramsStats);
         //Envoie toutes ces données à la vue Twig pour l'affichage final.
       return $this->render('credit/list.html.twig', [
@@ -99,9 +152,7 @@ class CreditController extends AbstractController
             ->add('montant_total', NumberType::class, ['scale' => 2, 'attr' => ['class' => 'form-control']])
             ->add('submit', SubmitType::class, ['label' => 'Enregistrer les modifications', 'attr' => ['class' => 'btn btn-primary']])
             ->getForm();
-
         $form->handleRequest($request);
-
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
             $connection->update('credit', [
@@ -126,81 +177,135 @@ class CreditController extends AbstractController
     public function creditAdd(Request $request, Connection $connection): Response
     {
         $comptes = $connection->fetchAllAssociative("SELECT id, rib FROM compte_banquaire");
-        
         $form = $this->createFormBuilder()
             ->add('nom_credit', TextType::class, ['attr' => ['class' => 'form-control']])
             ->add('id_banque', ChoiceType::class, [
                 'choices' => array_combine(array_column($comptes, 'rib'), array_column($comptes, 'id')),
                 'attr' => ['class' => 'form-control']
             ])
-            // L-utilisateur kydkhel l-Montant Hors Taxe (HT) hna
-            ->add('montant_total', NumberType::class, ['scale' => 2, 'attr' => ['class' => 'form-control', 'placeholder' => 'Montant HT']])
-            ->add('nb_mois', NumberType::class, ['attr' => ['class' => 'form-control']])
-            ->add('tva_taux', ChoiceType::class, [
-                'choices' => ['20%' => 0.20, '14%' => 0.14, '10%' => 0.10, '0%' => 0],
-                'attr' => ['class' => 'form-control']
+            ->add('type_credit', ChoiceType::class, [
+                'choices' => ['Standard / Autre' => 'standard', 'Immobilier (Formule Excel)' => 'immobilier'],
+                'mapped' => false,
+                'attr' => ['class' => 'form-control', 'id' => 'select_type_credit'],
+                'label' => 'Type de Crédit'
             ])
-            // Champ Taux d'intérêt ghir l-affichage kima tlbat
+            ->add('montant_total', NumberType::class, ['scale' => 2, 'attr' => ['class' => 'form-control', 'placeholder' => 'Montant du capital']])
+            ->add('nb_mois', NumberType::class, ['attr' => ['class' => 'form-control']])
+            
+            // Champs Immobilier obligatoires dans le builder
             ->add('taux_interet', NumberType::class, [
                 'scale' => 2, 
                 'required' => false,
-                'attr' => ['class' => 'form-control', 'placeholder' => 'Ex: 1.07']
+                'attr' => ['class' => 'form-control', 'placeholder' => 'Ex: 4.5'],
+                'label' => 'Taux d\'intérêt annuel (%)'
+            ])
+            ->add('assurance', NumberType::class, [
+                'scale' => 2, 
+                'required' => false,
+                'attr' => ['class' => 'form-control', 'placeholder' => 'Ex: 645.07'],
+                'label' => 'Prime d\'assurance mensuelle'
+            ])
+            ->add('tva_taux', ChoiceType::class, [
+                'choices' => ['10% (Taxe intérêts)' => 0.10, '20%' => 0.20, '14%' => 0.14, '0%' => 0],
+                'attr' => ['class' => 'form-control'],
+                'label' => 'Taux Taxe / TVA'
             ])
             ->add('date_debut', DateType::class, ['widget' => 'single_text', 'attr' => ['class' => 'form-control']])
             ->add('submit', SubmitType::class, ['label' => 'Créer le dossier', 'attr' => ['class' => 'btn btn-primary']])
             ->getForm();
-
         $form->handleRequest($request);
-
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            
-            // 1. Calcul Simple (HT + TVA = TTC / Mois)
-            $montantHT = (float)$data['montant_total'];
+            // On récupère la valeur du champ non mappé type_credit depuis le formulaire
+            $typeCredit = $form->get('type_credit')->getData();   
+            $montantTotal = (float)$data['montant_total'];
             $nbMois = (int)$data['nb_mois'];
-            $tauxTva = (float)$data['tva_taux'];
-            
-            $totalTVA = $montantHT * $tauxTva;
-            $montantTTC = $montantHT + $totalTVA;
-            
-            $loyerHt = round($montantHT / $nbMois, 2);
-            $tvaMontant = round($totalTVA / $nbMois, 2);
-            $totalMensuel = round($montantTTC / $nbMois, 2);
-
-            // Insertion dyal l-credit b l-montant TTC
-            $connection->insert('credit', [
-                'nom_credit' => $data['nom_credit'],
-                'id' => $data['id_banque'], 
-                'montant_total' => $montantTTC, // Kan-sauvgardiw TTC
-                'date_contrat' => $data['date_debut']->format('Y-m-d')
-            ]);
-            $idCredit = $connection->lastInsertId();
-            
             $dateEch = clone $data['date_debut'];
-            
-            // Boucle simple
-            for ($i = 1; $i <= $nbMois; $i++) {
-                $connection->insert('tab_amortissement', [
-                    'id_credit' => $idCredit,
-                    'date_echeance' => $dateEch->format('Y-m-d'),
-                    'loyer' => $loyerHt,
-                    'tva' => $tvaMontant,
-                    'total' => $totalMensuel,
-                    'paid' => 0
+            if ($typeCredit === 'immobilier') {
+                // --- FORMULE IMMOBILIER (Basée sur l'Excel) ---
+                $tauxAnnuel = (float)($data['taux_interet'] ?? 0) / 100;
+                $tauxTaxe = (float)$data['tva_taux']; // Ex: 10%
+                $assuranceMensuelle = (float)($data['assurance'] ?? 0);   
+                $tauxMensuel = $tauxAnnuel / 12;    
+                // Calcul de la mensualité hors assurance (Formule PMT)
+                if ($tauxMensuel > 0) {
+                    $mensualiteHorsAssurance = $montantTotal * $tauxMensuel / (1 - pow(1 + $tauxMensuel, -$nbMois));
+                } else {
+                    $mensualiteHorsAssurance = $montantTotal / $nbMois;
+                }
+                // Insertion initiale du crédit
+                $connection->insert('credit', [
+                    'nom_credit' => $data['nom_credit'],
+                    'id' => $data['id_banque'], 
+                    'montant_total' => $montantTotal,
+                    'date_contrat' => $dateEch->format('Y-m-d')
                 ]);
-                $dateEch->modify('+1 month');
+                $idCredit = $connection->lastInsertId();
+                $crdDebut = $montantTotal;
+                for ($i = 1; $i <= $nbMois; $i++) {
+                    // 1. Intérêts du mois
+                    $interets = $crdDebut * $tauxMensuel; 
+                    // 2. Taxe sur les intérêts
+                    $taxeInteret = $interets * $tauxTaxe;
+                    // 3. Capital amorti
+                    $capitalAmorti = $mensualiteHorsAssurance - $interets;
+                    // 4. Total mensualité (Amortissement + Intérêts + Taxe + Assurance)
+                    $totalMensuel = $capitalAmorti + $interets + $taxeInteret + $assuranceMensuelle;
+                    // 5. CRD fin de mois
+                    $crdFin = $crdDebut - $capitalAmorti;
+                    if ($i == $nbMois) {
+                        $crdFin = 0; 
+                    }
+                    // Insertion dans la table d'amortissement
+                    $connection->insert('tab_amortissement', [
+                        'id_credit' => $idCredit,
+                        'date_echeance' => $dateEch->format('Y-m-d'),
+                        'loyer' => round($capitalAmorti, 2),
+                        'tva' => round($taxeInteret + $assuranceMensuelle, 2),
+                        'total' => round($totalMensuel, 2),
+                        'paid' => 0
+                    ]);
+                    $crdDebut = $crdFin;
+                    $dateEch->modify('+1 month');
+                }
+            } else {
+                // --- FORMULE STANDARD ---
+                $montantHT = $montantTotal;
+                $tauxTva = (float)$data['tva_taux'];
+                $totalTVA = $montantHT * $tauxTva;
+                $montantTTC = $montantHT + $totalTVA;
+                $loyerHt = round($montantHT / $nbMois, 2);
+                $tvaMontant = round($totalTVA / $nbMois, 2);
+                $totalMensuel = round($montantTTC / $nbMois, 2);
+                $connection->insert('credit', [
+                    'nom_credit' => $data['nom_credit'],
+                    'id' => $data['id_banque'], 
+                    'montant_total' => $montantTTC,
+                    'date_contrat' => $dateEch->format('Y-m-d')
+                ]);
+                $idCredit = $connection->lastInsertId();   
+                for ($i = 1; $i <= $nbMois; $i++) {
+                    $connection->insert('tab_amortissement', [
+                        'id_credit' => $idCredit,
+                        'date_echeance' => $dateEch->format('Y-m-d'),
+                        'loyer' => $loyerHt,
+                        'tva' => $tvaMontant,
+                        'total' => $totalMensuel,
+                        'paid' => 0
+                    ]);
+                    $dateEch->modify('+1 month');
+                }
             }
             return $this->redirectToRoute('credit_details', ['id' => $idCredit]);
-        }
-        
+        }   
         return $this->render('credit/add.html.twig', [
             'form' => $form->createView(),
-             'menuindex'        => 27,
-            'notifFlag'      => false,
-            'notifTitre'      => '',
-            'notifMsg'      => '',
-            'notifType'      => 's', 
-    ]);
+            'menuindex' => 27,
+            'notifFlag' => false,
+            'notifTitre' => '',
+            'notifMsg' => '',
+            'notifType' => 's', 
+        ]);
     }
    #[Route('/credit/details/{id}', name: 'credit_details')] 
     public function details($id, Connection $connection): Response
@@ -210,12 +315,10 @@ class CreditController extends AbstractController
             FROM credit c 
             JOIN compte_banquaire b ON c.id = b.id 
             WHERE c.id_credit = ?", [$id]);
-
         $echeances = $connection->fetchAllAssociative("
             SELECT * FROM tab_amortissement 
             WHERE id_credit = ? 
             ORDER BY date_echeance ASC", [$id]);
-
         return $this->render('credit/details.html.twig', [
             'credit' => $credit,
             'echeances' => $echeances,
@@ -234,9 +337,7 @@ class CreditController extends AbstractController
             FROM tab_amortissement t 
             JOIN credit c ON t.id_credit = c.id_credit 
             WHERE t.tab_id = ?", [$tab_id]);
-
         if (!$ech) return $this->redirectToRoute('credit_config_list');
-
         // 1. INSERTION DANS LA TABLE OPERATION
        $connection->insert('operation', [
             'compte_id'  => $ech['banque_id'],

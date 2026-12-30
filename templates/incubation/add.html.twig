@@ -10,7 +10,6 @@
 {% endblock %}
 
 {% block body %}
-
 <div class="container-fluid">
     <div class="row">
         <div class="col-lg-12">
@@ -75,7 +74,6 @@
         </div>
     </div>
 </div>
-
 <script>
 const bandesActives = {{ bandesActives|json_encode|raw }};
 document.getElementById('ferme_select').addEventListener('change', function() {
@@ -109,5 +107,4 @@ document.getElementById('incub_date').addEventListener('change', function() {
 document.getElementById('incub_date')
         .dispatchEvent(new Event('change'));
 </script>
-
 {% endblock %}

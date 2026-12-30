@@ -60,36 +60,38 @@
         border-bottom: 1px solid #e7eaec !important;
         color: #676a6c;
     }
-.btn-action {
-    background-color: transparent !important; 
-    border-style: solid;
-    border-width: 1.5px; /* Épaisseur de la bordure */
-    border-radius: 6px; /* Bordures arrondies */
-    padding: 6px 12px;
-    margin: 0 3px;
-    font-size: 1.2rem; /* Taille de l'icône */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease; /* Effet de hover fluide */
-}
-.btn-edit-outline {
-    border-color: #00bfa5 !important;
-    color: #00bfa5 !important; 
-}
-.btn-edit-outline:hover {
-    background-color: rgba(0, 191, 165, 0.1) !important;
-}
-.btn-delete-outline {
-    border-color: #ed5565 !important; 
-    color: #ed5565 !important; 
-}
-.btn-delete-outline:hover {
-    background-color: rgba(237, 85, 101, 0.1) !important;
-}
+    .btn-action {
+        background-color: transparent !important; 
+        border-style: solid;
+        border-width: 1.5px;
+        border-radius: 6px;
+        padding: 6px 12px;
+        margin: 0 3px;
+        font-size: 1.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+    .btn-edit-outline {
+        border-color: #00bfa5 !important;
+        color: #00bfa5 !important; 
+    }
+    .btn-edit-outline:hover {
+        background-color: rgba(0, 191, 165, 0.1) !important;
+    }
+    .btn-delete-outline {
+        border-color: #ed5565 !important; 
+        color: #ed5565 !important; 
+    }
+    .btn-delete-outline:hover {
+        background-color: rgba(237, 85, 101, 0.1) !important;
+    }
 </style>
+
 <div class="wrapper wrapper-content animated fadeInRight">
     <div class="container-fluid">  
+        {# Formulaire d'ajout de frais #}
         <form action="{{ path('app_frais_generaux_save') }}" method="POST">
             <div class="ibox float-e-margins">
                 <div class="ibox-title">
@@ -169,7 +171,10 @@
                 </div>
             </div>
         </form>
+        
         <hr>
+
+        {# Section Liste des frais avec les filtres et la barre de recherche unifiés #}
         <div class="ibox float-e-margins">
             <div class="ibox-title">
                 <h5>Liste des frais</h5>
@@ -177,6 +182,11 @@
             <div class="ibox-content">
                 <form action="{{ path('app_frais_generaux') }}" method="GET">
                     <div class="row">
+                        {# Barre de recherche par mot-clé #}
+                        <div class="col-md-3">
+                            <label>Recherche</label>
+                            <input type="text" name="search" class="form-control" placeholder="Note, compte, montant..." value="{{ current_search }}">
+                        </div>
                         <div class="col-md-3">
                             <label>Centre de coût</label>
                             <select name="sous_compte" class="form-control">
@@ -188,7 +198,7 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label>Mois</label>
                             <select name="mois" class="form-control">
                                 {% set mois_noms = {
@@ -204,16 +214,19 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label>Année</label>
                             <input type="number" name="annee" class="form-control" value="{{ current_an }}">
                         </div>
-                        <div class="col-md-3">
-                            <label>&nbsp;</label>
-                            <button type="submit" class="btn btn-charger btn-block">Charger</button>
+                        <div class="col-md-2">
+                            <label> </label>
+                            <button type="submit" class="btn btn-charger btn-block">
+                                <i class="bi bi-search"></i> Charger
+                            </button>
                         </div>
                     </div>
                 </form>
+
                 {# Tableau des résultats #}
                 <div class="table-responsive" style="margin-top: 20px;">
                     <table class="table table-bordered table-hover">
@@ -238,7 +251,6 @@
                                     <td>{{ f.note }}</td>
                                     <td>{{ f.montant|number_format(2, ',', ' ') }}</td>
                                     <td class="text-center actions-column">
-                                        {# Icône Éditer : Contour sarcelle/vert, icône sarcelle/verte #}
                                         <a href="{{ path('app_frais_generaux_edit', {'id': f.id}) }}" 
                                         class="btn btn-action btn-edit-outline" 
                                         title="Modifier">
@@ -260,6 +272,7 @@
                         </tbody>
                     </table>
                 </div>
+                
                 <div class="total-box">
                     <small class="text-muted font-weight-bold">Montant Total</small><br>
                     <i class="fa fa-plus-circle text-muted"></i> 
@@ -269,26 +282,28 @@
         </div>
     </div>
 </div>
+
 {% block bloc_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-    const typeOpSelect = document.querySelector('select[name="type_operation"]');
-    const divCompte = document.getElementById('divCompteBancaire');
-    const selectCompte = document.querySelector('select[name="compte_banquaire_id"]');
+        const typeOpSelect = document.querySelector('select[name="type_operation"]');
+        const divCompte = document.getElementById('divCompteBancaire');
+        const selectCompte = document.querySelector('select[name="compte_banquaire_id"]');
 
-    typeOpSelect.addEventListener('change', function() {
-        const val = this.value;
-        
-        if (val && val !== "1" && val !== "9") {
-            divCompte.style.display = 'block';
-            selectCompte.setAttribute('required', 'required'); 
-        } else {
-            divCompte.style.display = 'none';
-            selectCompte.removeAttribute('required');
-            selectCompte.value = ""; // Re-init
+        if (typeOpSelect) {
+            typeOpSelect.addEventListener('change', function() {
+                const val = this.value;
+                if (val && val !== "1" && val !== "9") {
+                    divCompte.style.display = 'block';
+                    selectCompte.setAttribute('required', 'required'); 
+                } else {
+                    divCompte.style.display = 'none';
+                    selectCompte.removeAttribute('required');
+                    selectCompte.value = ""; 
+                }
+            });
         }
     });
-});
 </script>
 {% endblock %}
 {% endblock %}
